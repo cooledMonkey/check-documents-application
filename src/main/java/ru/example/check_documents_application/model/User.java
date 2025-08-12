@@ -33,6 +33,7 @@ public class User implements UserDetails {
     @Column(columnDefinition = "INTEGER DEFAULT 1")
     Integer failedLoginAttempts = 1;
     Boolean isLocked = false;
+    LocalDateTime unlockTime;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
