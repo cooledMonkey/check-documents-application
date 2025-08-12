@@ -1,0 +1,55 @@
+package ru.example.check_documents_application.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.dto.JwtAuthenticationResponse;
+import ru.example.check_documents_application.dto.LoginRequest;
+import ru.example.check_documents_application.dto.RegistrationRequest;
+import ru.example.check_documents_application.exception.UserBlockedException;
+import ru.example.check_documents_application.model.User;
+
+@Service
+@RequiredArgsConstructor
+public class AuthenticationService {
+    private final UserServiceImpl userService;
+    private final JwtService jwtService;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+
+    public JwtAuthenticationResponse signUp(RegistrationRequest request) {
+        var user = User.builder()
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .fullName(request.getFullName())
+                .build();
+
+        userService.create(user);
+
+        var jwt = jwtService.generateToken(user);
+        return new JwtAuthenticationResponse(jwt);
+    }
+
+    public JwtAuthenticationResponse signIn(LoginRequest request) {
+        String userEmail = request.getEmail();
+        if(userService.getByEmail(userEmail).getFailedLoginAttempts() == 2){
+
+            throw new UserBlockedException("User blocked for eternity");
+        }
+        userService.incLoginAttempts(userEmail);
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                userEmail,
+                request.getPassword()
+        ));
+        var user = userService
+                .userDetailsService()
+                .loadUserByUsername(userEmail);
+        userService.setToZeroLoginAttempts(userEmail);
+        userService.setLastLogin(userEmail);
+        var jwt = jwtService.generateToken(user);
+        return new JwtAuthenticationResponse(jwt);
+    }
+}
