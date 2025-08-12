@@ -12,6 +12,8 @@ import ru.example.check_documents_application.dto.RegistrationRequest;
 import ru.example.check_documents_application.exception.UserBlockedException;
 import ru.example.check_documents_application.model.User;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
@@ -35,9 +37,21 @@ public class AuthenticationService {
 
     public JwtAuthenticationResponse signIn(LoginRequest request) {
         String userEmail = request.getEmail();
-        if(userService.getByEmail(userEmail).getFailedLoginAttempts() == 2){
-
-            throw new UserBlockedException("User blocked for eternity");
+        User singningUser = userService.getByEmail(userEmail);
+        if(singningUser.getIsLocked() == true){
+            if(singningUser.getUnlockTime().compareTo(LocalDateTime.now()) < 0){
+                singningUser.setIsLocked(false);
+                singningUser.setFailedLoginAttempts(0);
+            }
+            else{
+                throw new UserBlockedException("User blocked for 1 hour");
+            }
+        }
+        else if(singningUser.getFailedLoginAttempts() >= 2){
+            singningUser.setIsLocked(true);
+            singningUser.setUnlockTime(LocalDateTime.now().plusMinutes(60));
+            userService.updateUser(singningUser);
+            throw new UserBlockedException("User blocked for 1 hour");
         }
         userService.incLoginAttempts(userEmail);
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(

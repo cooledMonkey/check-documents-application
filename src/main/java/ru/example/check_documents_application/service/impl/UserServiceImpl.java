@@ -1,10 +1,10 @@
 package ru.example.check_documents_application.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.exception.UserNotFoundException;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.repository.UserRepository;
 
@@ -48,6 +48,20 @@ public class UserServiceImpl {
 
     public void setLastLogin(String email){
         repository.setLastLogin(email);
+    }
+
+    public User updateUser(User user){
+        if(!repository.existsByEmail(user.getEmail())){
+            throw new UserNotFoundException("User not fond with email " + user.getEmail());
+        }
+        User newUser = repository.findByEmail(user.getEmail()).get();
+        newUser.setPasswordHash(user.getPasswordHash());
+        newUser.setIsLocked(user.getIsLocked());
+        newUser.setFullName(user.getFullName());
+        newUser.setFailedLoginAttempts(user.getFailedLoginAttempts());
+        newUser.setLastLogin(user.getLastLogin());
+        newUser.setUnlockTime(user.getUnlockTime());
+        return repository.save(newUser);
     }
 
 }
