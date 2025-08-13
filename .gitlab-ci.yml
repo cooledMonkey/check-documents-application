@@ -17,7 +17,7 @@ build_backend:
 deploy_backend:
   stage: deploy
   dependencies:
-    - build  
+    - build_backend  
   image: ubuntu:24.04
   before_script:
     - apt update
