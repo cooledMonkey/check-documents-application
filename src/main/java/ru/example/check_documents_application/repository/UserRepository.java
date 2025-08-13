@@ -29,9 +29,4 @@ public interface UserRepository extends JpaRepository<User, Long>{
     @Query("UPDATE User u SET u.lastLogin = CURRENT_TIMESTAMP() WHERE u.email = ?1")
     void setLastLogin(String email);
 
-//    @Transactional
-//    @Modifying
-//    @Query("UPDATE User u SET u.unlockTime = current_time() + 300 WHERE u.email = ?1")
-//    void setUnlockTime(String email);
-
 }

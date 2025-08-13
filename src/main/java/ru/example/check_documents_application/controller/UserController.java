@@ -1,5 +1,7 @@
 package ru.example.check_documents_application.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,16 +17,19 @@ import ru.example.check_documents_application.service.impl.AuthenticationService
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
+@Tag(name = "Работа с пользователем")
 public class UserController {
     @Autowired
     private final AuthenticationService authenticationService;
 
     @PostMapping("/registration")
+    @Operation(summary = "Регистрация пользователя")
     public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) {
         return authenticationService.signUp(request);
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Вход пользователя")
     public JwtAuthenticationResponse signIn(@RequestBody @Valid LoginRequest request) {
         return authenticationService.signIn(request);
     }
