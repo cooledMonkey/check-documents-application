@@ -3,7 +3,7 @@ stages:
   - deploy
 
 variables:
-  DOCKER_IMAGE: "registry.gitlab.com/team38/client/backend"
+  DOCKER_IMAGE: "it-camp.innoca.local:5005/team38/backend"
 
 build_backend:
   stage: build
