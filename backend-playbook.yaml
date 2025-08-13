@@ -2,7 +2,7 @@
   become: yes
   vars:
     backend_image: "{{ lookup('env','BACKEND_IMAGE') }}"
-    frontend_image: "registry.gitlab.com/team38/client/frontend:latest"
+    frontend_image: "it-camp.innoca.local:5005/team38/frontend:latest"
   tasks:
     - name: Копировать docker-compose шаблон
       template:
