@@ -60,7 +60,7 @@ public class UserServiceImpl {
         newUser.setFullName(user.getFullName());
         newUser.setFailedLoginAttempts(user.getFailedLoginAttempts());
         newUser.setLastLogin(user.getLastLogin());
-        newUser.setUnlockTime(user.getUnlockTime());
+        newUser.setLockedUntil(user.getLockedUntil());
         return repository.save(newUser);
     }
 

@@ -38,7 +38,7 @@ public class AuthenticationService {
         String userEmail = request.getEmail();
         User singningUser = userService.getByEmail(userEmail);
         if(singningUser.getIsLocked() == true){
-            if(singningUser.getUnlockTime().isBefore(LocalDateTime.now())){
+            if(singningUser.getLockedUntil().isBefore(LocalDateTime.now())){
                 singningUser.setIsLocked(false);
                 singningUser.setFailedLoginAttempts(0);
             }
@@ -48,7 +48,7 @@ public class AuthenticationService {
         }
         else if(singningUser.getFailedLoginAttempts() >= 5){
             singningUser.setIsLocked(true);
-            singningUser.setUnlockTime(LocalDateTime.now().plusMinutes(60));
+            singningUser.setLockedUntil(LocalDateTime.now().plusMinutes(60));
             userService.updateUser(singningUser);
             throw new UserBlockedException("User blocked for 1 hour");
         }
