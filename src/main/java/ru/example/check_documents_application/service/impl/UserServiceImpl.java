@@ -1,6 +1,7 @@
 package ru.example.check_documents_application.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -62,6 +63,12 @@ public class UserServiceImpl {
         newUser.setLastLogin(user.getLastLogin());
         newUser.setLockedUntil(user.getLockedUntil());
         return repository.save(newUser);
+    }
+
+    public User getCurrentUser() {
+        // Получение имени пользователя из контекста Spring Security
+        var username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return getByEmail(username);
     }
 
 }

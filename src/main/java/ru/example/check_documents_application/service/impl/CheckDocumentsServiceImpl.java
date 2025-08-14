@@ -52,6 +52,32 @@ public class CheckDocumentsServiceImpl {
         return checkResultList;
     }
 
+    public List<CheckResult> checkDocument(MultipartFile multipartFile) throws JsonProcessingException {
+        String cryptoProResponse = sendCheckRequestToCryptoProSingle(multipartFile).block();
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        CryptoProCheckDocumentResponse response = objectMapper.readValue(cryptoProResponse, CryptoProCheckDocumentResponse.class);
+        List<CheckResult> checkResultList = new ArrayList<>();
+        for (CryptoProCheckDocumentResponse.DocumentResult elem : response.results) {
+            for (CryptoProCheckDocumentResponse.VerificationDetail detail : elem.verificationResults) {
+                checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
+            }
+        }
+        return checkResultList;
+    }
+
+    public Mono<String> sendCheckRequestToCryptoProSingle(MultipartFile multipartFile) {
+        MultipartBodyBuilder mbb = new MultipartBodyBuilder();
+
+            mbb.part("document", multipartFile.getResource());
+
+        return webClient.post()
+                .uri("signatures/package")
+                .body(BodyInserters.fromMultipartData(mbb.build()))
+                .retrieve()
+                .bodyToMono(String.class);
+    }
+
     public Mono<String> sendCheckRequestToCryptoPro(MultipartFile[] multipartFile) {
         MultipartBodyBuilder mbb = new MultipartBodyBuilder();
         for(MultipartFile mf: multipartFile){

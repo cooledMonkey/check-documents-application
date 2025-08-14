@@ -33,7 +33,5 @@ public class VerificationJob {
     LocalDateTime createdAt;
     LocalDateTime startedAt;
     LocalDateTime completedAt;
-    @Column(nullable = false)
-    String cryptoproRequestId;
 }
 
