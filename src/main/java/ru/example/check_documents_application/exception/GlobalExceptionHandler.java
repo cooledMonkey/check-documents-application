@@ -1,5 +1,6 @@
 package ru.example.check_documents_application.exception;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UserBlockedException.class)
     public ResponseEntity<ExceptionResponse> handleException(UserBlockedException e) {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(VerifyJobNotPending.class)
+    public ResponseEntity<ExceptionResponse> handleException(VerifyJobNotPending e) {
+        ExceptionResponse response = new ExceptionResponse("Невозможно отправить одну из задач в работу");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(ExpiredJwtException.class)
+    public ResponseEntity<ExceptionResponse> handleException(ExpiredJwtException e) {
+        ExceptionResponse response = new ExceptionResponse("Просроченный JWT токен");
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
 }

@@ -1,5 +1,6 @@
 package ru.example.check_documents_application.controller;
 
+import io.minio.errors.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -14,6 +15,10 @@ import ru.example.check_documents_application.dto.LoginRequest;
 import ru.example.check_documents_application.dto.RegistrationRequest;
 import ru.example.check_documents_application.service.impl.AuthenticationService;
 
+import java.io.IOException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -24,7 +29,7 @@ public class UserController {
 
     @PostMapping("/registration")
     @Operation(summary = "Регистрация пользователя")
-    public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) {
+    public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         return authenticationService.signUp(request);
     }
 

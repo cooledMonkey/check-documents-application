@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -27,7 +28,9 @@ public class VerificationReport {
     Document document;
     @Column(nullable = false)
     String status;
-    @Column(nullable = false)
+    @ColumnTransformer(write = "?::jsonb")
+    //private CryptoProCheckDocumentResponse cryptoproResponse;
+    @Column(nullable = false, columnDefinition = "jsonb")
     String cryptoproResponse;
     @CreationTimestamp
     LocalDateTime createdAt;

@@ -1,6 +1,10 @@
 package ru.example.check_documents_application.service.impl;
 
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -9,6 +13,9 @@ import ru.example.check_documents_application.exception.UserNotFoundException;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.repository.UserRepository;
 
+import java.io.IOException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 
 @Service
@@ -16,18 +23,27 @@ import java.time.LocalDateTime;
 public class UserServiceImpl {
     private final UserRepository repository;
 
+    @Autowired
+    private MinioClient minioClient;
+
     public User save(User user) {
         return repository.save(user);
     }
 
-    public User create(User user) {
+    public User create(User user) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         if (repository.existsByEmail(user.getEmail())) {
             throw new RuntimeException("Пользователь с таким email уже существует");
         }
         user.setCreatedAt(LocalDateTime.now());
         user.setFailedLoginAttempts(0);
         user.setIsLocked(false);
-        return save(user);
+        User newUser = save(user);
+        minioClient.makeBucket(
+                MakeBucketArgs
+                        .builder()
+                        .bucket("user1" + newUser.getId().toString())
+                        .build());
+        return newUser;
     }
 
     public User getByEmail(String email) {

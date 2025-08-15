@@ -15,12 +15,12 @@ import java.util.stream.Collectors;
 public class KafkaProducerService {
     private final KafkaTemplate<String, VerificationTask> kafkaTemplate;
 
-    public void sendVerificationTask(String taskId, MultipartFile files) throws IOException {
-        byte[] fileBytes = files.getBytes();
+    public void sendVerificationTask(String taskId, byte[] fileBytes, String fileName) throws IOException {
+        //byte[] fileBytes = files.getBytes();
 
-        String fileNames = files.getOriginalFilename();
+        //String fileName = files.getOriginalFilename();
 
-        VerificationTask task = new VerificationTask(taskId, fileBytes, fileNames);
+        VerificationTask task = new VerificationTask(taskId, fileBytes, fileName);
         kafkaTemplate.send("verification-topic", task);
     }
 }

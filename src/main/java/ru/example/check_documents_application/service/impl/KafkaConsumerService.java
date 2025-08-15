@@ -13,9 +13,12 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.CryptoProCheckDocumentResponse;
 import ru.example.check_documents_application.dto.VerificationTask;
 import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.utils.CustomMultipartFile;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -27,10 +30,12 @@ public class KafkaConsumerService {
     VerificationReportService verificationReportService;
     @Autowired
     DocumentService documentService;
+    @Autowired
+    VerificationJobService verificationJobService;
 
     @Transactional(propagation= Propagation.REQUIRES_NEW, readOnly=false)
     @KafkaListener(topics = "verification-topic", groupId = "verification-group")
-    public void processVerificationTask(VerificationTask task) throws JsonProcessingException {
+    public void processVerificationTask(VerificationTask task) throws IOException {
         log.info("Processing task: {}", task.getTaskId());
         MultipartFile mpf = (new CustomMultipartFile((task.getFiles()), task.getFileNames()));
         ObjectMapper objectMapper = new ObjectMapper();
@@ -50,9 +55,14 @@ public class KafkaConsumerService {
         verificationReport.setDocument(document);
         verificationReport.setStatus(message);
         verificationReport.setJob(document.getJob());
-        verificationReport.setCryptoproResponse(result.substring(0, 150));
+        CryptoProCheckDocumentResponse response = objectMapper.readValue(result.getBytes(), CryptoProCheckDocumentResponse.class);
+        verificationReport.setCryptoproResponse(result);
+        verificationReportService.save(verificationReport);
         try{
-            verificationReportService.save(verificationReport);
+            VerificationJob vj = document.getJob();
+            vj.setStatus("completed");
+            vj.setCompletedAt(LocalDateTime.now());
+            verificationJobService.update(vj, document.getUser());
         }
         catch(Exception ex){
             System.out.println("Exception!!!! " + ex.getMessage());

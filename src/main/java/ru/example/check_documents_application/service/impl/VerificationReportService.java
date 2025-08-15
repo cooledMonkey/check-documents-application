@@ -8,6 +8,9 @@ import ru.example.check_documents_application.exception.VerificationReportNotFou
 import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.repository.VerificationReportRepository;
 
+import java.util.Optional;
+import java.util.UUID;
+
 @Service
 public class VerificationReportService {
     @Autowired
@@ -31,5 +34,8 @@ public class VerificationReportService {
         newVerificationReport.setCryptoproResponse(verificationReport.getCryptoproResponse());
         newVerificationReport.setCreatedAt(verificationReport.getCreatedAt());
         return verificationReportRepository.save(newVerificationReport);
+    }
+    public Optional<VerificationReport> findByDocumentId(UUID documentId){
+        return verificationReportRepository.findByDocumentId(documentId);
     }
 }
