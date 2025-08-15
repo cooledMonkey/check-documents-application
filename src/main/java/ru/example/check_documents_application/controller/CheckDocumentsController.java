@@ -10,8 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import ru.example.check_documents_application.dto.TaskResponse;
-import ru.example.check_documents_application.dto.VerificationReportResponse;
+import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.exception.VerificationReportNotFoundException;
 import ru.example.check_documents_application.exception.VerifyJobNotPending;
@@ -49,8 +48,10 @@ public class CheckDocumentsController {
 
     @PostMapping(value = "/documents")
     @Operation(summary = "Загрузка файлов", description = "Можно загрузить несколько файлов сразу")
-    ResponseEntity<List<TaskResponse>> uploadFiles(@Parameter(description = "Все части multipart должны иметь название file")
-                                   @RequestParam("file") MultipartFile[] multipartFiles) throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException, ErrorResponseException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description = "Все части multipart должны иметь название file")
+                                   @RequestParam("file") MultipartFile[] multipartFiles) throws IOException,
+            NoSuchAlgorithmException, ServerException, InsufficientDataException, ErrorResponseException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         List<TaskResponse> taskResponses = new ArrayList<>();
         for(MultipartFile elem: multipartFiles){
             VerificationJob vj = new VerificationJob();
@@ -68,14 +69,16 @@ public class CheckDocumentsController {
             //kafkaProducerService.sendVerificationTask(newDocument.getId().toString(), elem);
             taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId().toString()));
         }
-        return ResponseEntity.ok(taskResponses);
+        return ResponseEntity.ok(new UploadFilesResponse(taskResponses));
     }
 
     @PostMapping(value = "/jobs")
-    @Operation(summary = "Проверка цифровой подписи xml файлов", description = "Можно загрузить несколько файлов сразу")
-    ResponseEntity<List<String>> checkFiles(@RequestBody List<String> documentIds) throws IOException, ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    @Operation(summary = "Запуск проверки документов")
+    ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException, ServerException,
+            InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException,
+            InvalidResponseException, XmlParserException, InternalException {
         List<String> jobIds = new ArrayList<String>();
-        for(String elem: documentIds){
+        for(String elem: documentIds.getDocument_ids()){
             Optional<Document> optionalDocument = documentService.findById(elem);
             if(optionalDocument.isEmpty()){
                 throw new DocumentNotFoundException("Document not found");
@@ -101,10 +104,11 @@ public class CheckDocumentsController {
                 System.out.println(e.getMessage());
             }
         }
-        return ResponseEntity.ok(jobIds);
+        return ResponseEntity.ok(new JobIdResponse(jobIds));
     }
 
     @GetMapping("/documents/{document_id}/report")
+    @Operation(summary = "Получение отчета о проверке")
     public ResponseEntity<VerificationReportResponse> getVerifReport(@PathVariable String document_id){
         VerificationReportResponse verificationReportResponse = new VerificationReportResponse();
         Optional<Document> optionalDocument = documentService.findById(document_id);

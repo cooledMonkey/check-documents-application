@@ -6,20 +6,21 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-
-import java.time.ZonedDateTime;
+import lombok.Setter;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class VerificationReportResponse {
+    @Setter
     private UUID id;
+    @Setter
     private UUID documentId;
+    @Setter
     private UUID jobId;
+    @Setter
     private String status;
     private CryptoproResponseDto cryptoproResponse;
 
-    //@JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
     private LocalDateTime createdAt;
 
     @JsonProperty("id")
@@ -27,17 +28,9 @@ public class VerificationReportResponse {
         return id;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
     @JsonProperty("document_id")
     public UUID getDocumentId() {
         return documentId;
-    }
-
-    public void setDocumentId(UUID documentId) {
-        this.documentId = documentId;
     }
 
     @JsonProperty("job_id")
@@ -45,17 +38,9 @@ public class VerificationReportResponse {
         return jobId;
     }
 
-    public void setJobId(UUID jobId) {
-        this.jobId = jobId;
-    }
-
     @JsonProperty("status")
     public String getStatus() {
         return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 
     @JsonProperty("cryptopro_response")
