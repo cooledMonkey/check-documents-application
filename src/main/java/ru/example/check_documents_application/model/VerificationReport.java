@@ -17,7 +17,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class VerificationReport {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    //@GeneratedValue(strategy = GenerationType.UUID)
     UUID id;
     @ManyToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "job_id", nullable = false)
@@ -31,6 +31,5 @@ public class VerificationReport {
     String cryptoproResponse;
     @CreationTimestamp
     LocalDateTime createdAt;
-
 }
 

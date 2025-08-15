@@ -52,7 +52,7 @@ public class CheckDocumentsServiceImpl {
         return checkResultList;
     }
 
-    public List<CheckResult> checkDocument(MultipartFile multipartFile) throws JsonProcessingException {
+    public CryptoProCheckDocumentResponse checkDocument(MultipartFile multipartFile) throws JsonProcessingException {
         String cryptoProResponse = sendCheckRequestToCryptoProSingle(multipartFile).block();
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -63,7 +63,7 @@ public class CheckDocumentsServiceImpl {
                 checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
             }
         }
-        return checkResultList;
+        return response;
     }
 
     public Mono<String> sendCheckRequestToCryptoProSingle(MultipartFile multipartFile) {
