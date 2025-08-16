@@ -21,7 +21,6 @@ import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 
 @RestController
-@RequestMapping("")
 @RequiredArgsConstructor
 @Tag(name = "Работа с пользователем")
 public class UserController {
@@ -43,6 +42,7 @@ public class UserController {
     }
 
     @GetMapping(value = "users/me")
+    @Operation(summary = "Получение профиля пользователя")
     public ResponseEntity<UserProfileResponse> getUserProfile(){
         User user = userService.getCurrentUser();
         return ResponseEntity.ok(new UserProfileResponse(user.getId(), user.getEmail(), user.getFullName(),

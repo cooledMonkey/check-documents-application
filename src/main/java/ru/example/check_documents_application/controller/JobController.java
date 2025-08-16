@@ -43,12 +43,12 @@ public class JobController {
     @Autowired
     private final MinioClient minioClient;
 
-    @PostMapping(value = "/v1/jobs")
+    @PostMapping(value = "/jobs")
     @Operation(summary = "Запуск проверки документов")
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException, ServerException,
             InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException,
             InvalidResponseException, XmlParserException, InternalException {
-        List<String> jobIds = new ArrayList<String>();
+        List<String> jobIds = new ArrayList<>();
         for (String elem : documentIds.getDocument_ids()) {
             Optional<Document> optionalDocument = documentService.findById(elem);
             if (optionalDocument.isEmpty()) {
@@ -78,7 +78,8 @@ public class JobController {
         return ResponseEntity.ok(new JobIdResponse(jobIds));
     }
 
-    @GetMapping(value = "/v1/jobs/{job_id}")
+    @GetMapping(value = "/jobs/{job_id}")
+    @Operation(summary = "Проверка статуса задачи")
     public ResponseEntity<JobStatusResponse> getJobStatus(@PathVariable String job_id){
         Optional<VerificationJob> optionalVerificationJob = verificationJobService.findById(job_id);
         if(optionalVerificationJob.isEmpty()){

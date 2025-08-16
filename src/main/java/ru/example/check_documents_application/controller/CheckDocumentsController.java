@@ -24,19 +24,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@Tag(name = "Взаимодействие с криптоПро")
+@Tag(name = "Взаимодействие с документами")
 @RequiredArgsConstructor
 public class CheckDocumentsController {
     @Autowired
     private final CheckDocumentsServiceImpl checkDocumentsService;
     @Autowired
-    private final KafkaProducerService kafkaProducerService;
-    @Autowired
     private final DocumentService documentService;
     @Autowired
     private final VerificationJobService verificationJobService;
 
-    @PostMapping(value = "/v1/documents")
+    @PostMapping(value = "/documents")
     @Operation(summary = "Загрузка файлов", description = "Можно загрузить несколько файлов сразу")
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description = "Все части multipart должны иметь название file")
                                                     @RequestParam("file") MultipartFile[] multipartFiles) throws IOException,
@@ -61,25 +59,27 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(new UploadFilesResponse(taskResponses));
     }
 
-    @DeleteMapping(value = "/v1/documents/{document_id}")
+    @DeleteMapping(value = "/documents/{document_id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Удаление документа")
     public void deleteDocument(@PathVariable String document_id) {
         documentService.delete(document_id);
     }
 
-    @PatchMapping(value = "/v1/documents/{document_id}/access")
+    @PatchMapping(value = "/documents/{document_id}/access")
+    @Operation(summary = "Обновление времени доступа к документу")
     public ResponseEntity<UpdateLastAccessResponse> updateLastAccess(@PathVariable String document_id) {
         Document document = documentService.updateLastAccess(document_id);
         return ResponseEntity.ok(new UpdateLastAccessResponse(document_id, document.getLastAccessed()));
     }
 
-    @GetMapping("/v1/documents/{document_id}/report")
+    @GetMapping("/documents/{document_id}/report")
     @Operation(summary = "Получение отчета о проверке")
     public ResponseEntity<VerificationReportResponse> getVerifReport(@PathVariable String document_id) {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
     }
 
-    @GetMapping(value = "/v1/documents/policy")
+    @GetMapping(value = "/documents/policy")
     @Operation(summary = "Настройки сервиса криптоПро")
     ResponseEntity<String> getPolicy() {
         return checkDocumentsService.getPolicy();
