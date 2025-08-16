@@ -7,8 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -17,7 +18,6 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-//@Type(typeClass = PostgreSQLIntervalType.class, defaultForType = Duration.class)
 @Check(constraints = "status IN ('pending', 'processing', 'Изменения не вносились', 'Изменения внесены', 'Некорректный файл')")
 public class Document {
     public Document(String originalName, String storagePath, Long fileSize, String hash,
@@ -36,6 +36,9 @@ public class Document {
     @ManyToOne
     @JoinColumn(name = "job_id")
     VerificationJob job;
+    @OneToOne
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    VerificationReport verificationReport;
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
     User user;

@@ -1,31 +1,39 @@
 package ru.example.check_documents_application.service.impl;
 
 
-import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.errors.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.User;
+import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.repository.DocumentRepository;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.InputStream;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class DocumentService {
     @Autowired
-    public DocumentRepository documentRepository;
+    private final DocumentRepository documentRepository;
     @Autowired
-    public UserServiceImpl userService;
-
+    private final UserServiceImpl userService;
     @Autowired
-    private MinioClient minioClient;
+    private final MinioClient minioClient;
+    @Autowired
+    private final VerificationReportService verificationReportService;
+    @Autowired
+    private final VerificationJobService verificationJobService;
 
     public Document saveDocument(Document document, InputStream is) throws IOException, ServerException, InsufficientDataException,
             ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException,
@@ -47,8 +55,28 @@ public class DocumentService {
         return savedDocument;
     }
 
-    public Optional<Document> findById(String id){
+    public Optional<Document> findById(String id) {
         UUID uuidId = UUID.fromString(id);
         return documentRepository.findById(uuidId);
+    }
+
+    public void delete(String id) {
+        Optional<VerificationReport> verificationReport =
+                verificationReportService.findByDocumentId(UUID.fromString(id));
+        if(verificationReport.isPresent()){
+            verificationJobService.save(verificationReport.get().getJob(),
+                    verificationReport.get().getDocument().getUser());
+            verificationReportService.delete(verificationReport.get().getId().toString());
+        }
+        documentRepository.deleteById(UUID.fromString(id));
+    }
+
+    public Document updateLastAccess(String id) {
+        if (!documentRepository.existsById(UUID.fromString(id))) {
+            throw new DocumentNotFoundException("Document not found with id " + id);
+        }
+        Document document = documentRepository.findById(UUID.fromString(id)).get();
+        document.setLastAccessed(LocalDateTime.now());
+        return documentRepository.save(document);
     }
 }

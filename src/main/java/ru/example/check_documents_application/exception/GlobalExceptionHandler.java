@@ -15,16 +15,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ExceptionResponse> handleException(BadCredentialsException e) {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(UserBlockedException.class)
     public ResponseEntity<ExceptionResponse> handleException(UserBlockedException e) {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(VerifyJobNotPending.class)
     public ResponseEntity<ExceptionResponse> handleException(VerifyJobNotPending e) {
         ExceptionResponse response = new ExceptionResponse("Невозможно отправить одну из задач в работу");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(VerificationReportNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleException(VerificationReportNotFoundException e) {
+        ExceptionResponse response = new ExceptionResponse("Отчет проверки не найден");
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
     @ExceptionHandler(ExpiredJwtException.class)

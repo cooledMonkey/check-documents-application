@@ -3,6 +3,8 @@ package ru.example.check_documents_application.service.impl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
@@ -12,22 +14,28 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import ru.example.check_documents_application.dto.CheckResult;
 import ru.example.check_documents_application.dto.CryptoProCheckDocumentResponse;
+import ru.example.check_documents_application.dto.VerificationReportResponse;
+import ru.example.check_documents_application.exception.DocumentNotFoundException;
+import ru.example.check_documents_application.exception.VerificationReportNotFoundException;
+import ru.example.check_documents_application.model.Document;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 
 @Service
+@RequiredArgsConstructor
 public class CheckDocumentsServiceImpl {
+    @Autowired
+    private final DocumentService documentService;
+    @Autowired
+    private final VerificationReportService verificationReportService;
+
     private final WebClient webClient;
-
-    private final Path root = Paths.get("signatures/package");
-
-    public CheckDocumentsServiceImpl(WebClient smsClient) {
-        this.webClient = smsClient;
-    }
 
     public ResponseEntity<String> getPolicy(){
         return ResponseEntity.ok(webClient.get()
@@ -64,6 +72,29 @@ public class CheckDocumentsServiceImpl {
             }
         }
         return response;
+    }
+
+    public VerificationReportResponse getVerificationReport(String documentId){
+        VerificationReportResponse verificationReportResponse = new VerificationReportResponse();
+        Optional<Document> optionalDocument = documentService.findById(documentId);
+        if (optionalDocument.isEmpty()) {
+            throw new DocumentNotFoundException("Document not found with id");
+        }
+        Document document = optionalDocument.get();
+        Optional<ru.example.check_documents_application.model.VerificationReport> optionalVerifyReport =
+                verificationReportService.findByDocumentId(UUID.fromString(documentId));
+        if (optionalVerifyReport.isEmpty()) {
+            throw new VerificationReportNotFoundException("Verification report not found");
+        }
+        ru.example.check_documents_application.model.VerificationReport verificationReport = optionalVerifyReport.get();
+        verificationReportResponse.setDocumentId(document.getId());
+        verificationReportResponse.setId(verificationReport.getId());
+        verificationReportResponse.setJobId(document.getJob().getId());
+        verificationReportResponse.setStatus(verificationReport.getStatus());
+
+        verificationReportResponse.setCryptoproResponse(verificationReport.getCryptoproResponse());
+        verificationReportResponse.setCreatedAt(verificationReport.getCreatedAt());
+        return verificationReportResponse;
     }
 
     public Mono<String> sendCheckRequestToCryptoProSingle(MultipartFile multipartFile) {

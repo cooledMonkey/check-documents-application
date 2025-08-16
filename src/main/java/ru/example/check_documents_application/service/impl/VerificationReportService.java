@@ -1,5 +1,6 @@
 package ru.example.check_documents_application.service.impl;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,9 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class VerificationReportService {
     @Autowired
-    private VerificationReportRepository verificationReportRepository;
+    private final VerificationReportRepository verificationReportRepository;
 
     @Transactional(propagation=Propagation.REQUIRES_NEW, readOnly=false)
     public VerificationReport save(VerificationReport verificationReport){
@@ -37,5 +39,8 @@ public class VerificationReportService {
     }
     public Optional<VerificationReport> findByDocumentId(UUID documentId){
         return verificationReportRepository.findByDocumentId(documentId);
+    }
+    public void delete(String id){
+        verificationReportRepository.deleteById(UUID.fromString(id));
     }
 }

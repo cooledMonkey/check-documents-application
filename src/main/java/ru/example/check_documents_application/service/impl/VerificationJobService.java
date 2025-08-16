@@ -1,5 +1,6 @@
 package ru.example.check_documents_application.service.impl;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.exception.VerificationJobNotFoundException;
@@ -7,12 +8,16 @@ import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.repository.VerificationJobRepository;
 
+import java.util.Optional;
+import java.util.UUID;
+
 @Service
+@RequiredArgsConstructor
 public class VerificationJobService {
     @Autowired
-    public VerificationJobRepository verificationJobRepository;
+    private final VerificationJobRepository verificationJobRepository;
     @Autowired
-    public UserServiceImpl userService;
+    private final UserServiceImpl userService;
 
     public VerificationJob save(VerificationJob verificationJob, User user){
         if(user == null){
@@ -41,5 +46,8 @@ public class VerificationJobService {
         newVerificationJob.setNextRetryAt(verificationJob.getNextRetryAt());
         newVerificationJob.setStartedAt(verificationJob.getStartedAt());
         return save(newVerificationJob, user);
+    }
+    public Optional<VerificationJob> findById(String id){
+        return verificationJobRepository.findById(UUID.fromString(id));
     }
 }
