@@ -26,14 +26,14 @@ deploy_backend:
     - apt install -y python3 python3-pip ssh
     - pip install --break-system-packages ansible
     - mkdir -p ~/.ssh
-    - echo "$RSA" > ~/.ssh/id_rsa
+    - echo "$RSA" > ~/.ssh/gitlab_ci_deploy
     - chmod 700 ~/.ssh
-    - chmod 600 ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/gitlab_ci_deploy
     - ssh-keyscan -H 10.10.146.227 > ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
     - export ANSIBLE_HOST_KEY_CHECKING=False
   script:
-    - ansible-playbook -i ../deployment/inventory.ini backend-playbook.yaml
+    - ansible-playbook -i inventory.ini backend-playbook.yaml
       --extra-vars "BACKEND_IMAGE=$DOCKER_IMAGE:$CI_COMMIT_SHA"
   only:
-    - tags
+    - main
