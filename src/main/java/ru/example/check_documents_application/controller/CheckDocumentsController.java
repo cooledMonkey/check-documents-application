@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
+@RequestMapping("/documents")
 @Tag(name = "Взаимодействие с документами")
 @RequiredArgsConstructor
 public class CheckDocumentsController {
@@ -34,7 +36,7 @@ public class CheckDocumentsController {
     @Autowired
     private final VerificationJobService verificationJobService;
 
-    @PostMapping(value = "/documents")
+    @PostMapping(value = "")
     @Operation(summary = "Загрузка файлов", description = "Можно загрузить несколько файлов сразу")
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description = "Все части multipart должны иметь название file")
                                                     @RequestParam("file") MultipartFile[] multipartFiles) throws IOException,
@@ -59,30 +61,51 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(new UploadFilesResponse(taskResponses));
     }
 
-    @DeleteMapping(value = "/documents/{document_id}")
+    @DeleteMapping(value = "/{document_id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Удаление документа")
     public void deleteDocument(@PathVariable String document_id) {
         documentService.delete(document_id);
     }
 
-    @PatchMapping(value = "/documents/{document_id}/access")
+    @PatchMapping(value = "/{document_id}/access")
     @Operation(summary = "Обновление времени доступа к документу")
     public ResponseEntity<UpdateLastAccessResponse> updateLastAccess(@PathVariable String document_id) {
         Document document = documentService.updateLastAccess(document_id);
         return ResponseEntity.ok(new UpdateLastAccessResponse(document_id, document.getLastAccessed()));
     }
 
-    @GetMapping("/documents/{document_id}/report")
+    @GetMapping("/{document_id}/report")
     @Operation(summary = "Получение отчета о проверке")
     public ResponseEntity<VerificationReportResponse> getVerifReport(@PathVariable String document_id) {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
     }
 
-    @GetMapping(value = "/documents/policy")
+    @GetMapping(value = "/policy")
     @Operation(summary = "Настройки сервиса криптоПро")
     ResponseEntity<String> getPolicy() {
         return checkDocumentsService.getPolicy();
     }
+
+    @GetMapping(value = "")
+    @Operation(summary = "Получение истории документов")
+    public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
+            @Parameter(description = "На выбор: date_desc, date_asc, status")
+            @RequestParam(value = "sort", required = false)String sort,
+            @Parameter(description = "Имя файла с расширением .xml")
+            @RequestParam(value = "search",
+                    required = false)String search,
+            @Parameter(description = "Нумерация начинается с нуля")
+            @RequestParam("page")Integer page,
+            @RequestParam("limit")Integer limit){
+        DocumentHistoryResponse documentHistoryResponse = new DocumentHistoryResponse(0L, page,
+                limit, new ArrayList<>());
+        Page<Document> pagesDocument = documentService.getReportHistory(sort, search, page, limit);
+        pagesDocument.get().forEach(x ->
+                documentHistoryResponse.getItems().add(new HistoryItem(x)));
+        documentHistoryResponse.setTotal(pagesDocument.getTotalElements());
+        return ResponseEntity.ok(documentHistoryResponse);
+     }
+
 }
 

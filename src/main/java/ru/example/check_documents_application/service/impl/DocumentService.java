@@ -6,12 +6,17 @@ import io.minio.PutObjectArgs;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.repository.DocumentRepository;
+import ru.example.check_documents_application.utils.DocumentSpecification;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,5 +83,50 @@ public class DocumentService {
         Document document = documentRepository.findById(UUID.fromString(id)).get();
         document.setLastAccessed(LocalDateTime.now());
         return documentRepository.save(document);
+    }
+    @SuppressWarnings("removal")
+    public Page<Document> getReportHistory(String sort, String search, Integer page, Integer limit){
+        Specification<Document> userIdSpecification =
+                Specification.where(DocumentSpecification.hasUserId(userService.getCurrentUser().getId()));
+        Specification<Document> documentNameAndUserIdSpecification =
+                Specification.where(DocumentSpecification.hasOriginalName(search)).and(userIdSpecification);
+        if(sort != null && search == null){
+            switch (sort) {
+                case "date_asc" -> {
+                    return documentRepository.findAll(userIdSpecification,
+                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
+                }
+                case "date_desc" -> {
+                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "uploadedAt"));
+                }
+                case "status" -> {
+                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "status"));
+                }
+            }
+        }
+        if(search != null && sort == null){
+            return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit));
+        }
+        if(search != null && sort != null){
+            Specification<Document> documentNameAndSpecification =
+                    Specification.where(DocumentSpecification.hasOriginalName(search));
+            switch (sort) {
+                case "date_asc" -> {
+                    return documentRepository.findAll(documentNameAndUserIdSpecification,
+                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
+                }
+                case "date_desc" -> {
+                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "uploadedAt"));
+                }
+                case "status" -> {
+                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "status"));
+                }
+            }
+        }
+        return documentRepository.findAll(PageRequest.of(page, limit));
+    }
+
+    public Long getCount(){
+        return documentRepository.count();
     }
 }

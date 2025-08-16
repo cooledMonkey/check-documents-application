@@ -69,8 +69,6 @@ public class VerificationReportResponse {
 class CryptoproResponseDto {
     private String file;
 
-    // Геттеры и сеттеры
-
     @JsonProperty("file")
     public String getFile() {
         return file;
