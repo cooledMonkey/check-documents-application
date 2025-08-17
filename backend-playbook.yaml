@@ -12,7 +12,7 @@
 
     - name: Копировать docker-compose шаблон
       template:
-        src: https://it-camp.innoca.local/team38/deployment/-/blob/a65612a410c3d2b265b8679175ca3d3b1bb12aa5/docker-compose.yaml.j2
+        src: /tmp/docker-compose.yaml.j2
         dest: /opt/app/docker-compose.yaml
 
     - name: Запустить backend
