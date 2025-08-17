@@ -36,4 +36,4 @@ deploy_backend:
     - ansible-playbook -i inventory.ini backend-playbook.yaml
       --extra-vars "BACKEND_IMAGE=$DOCKER_IMAGE:$CI_COMMIT_SHA"
   only:
-    - main
+    - tags
