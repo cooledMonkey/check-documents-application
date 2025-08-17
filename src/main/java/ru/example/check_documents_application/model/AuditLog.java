@@ -18,7 +18,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuditLogs {
+public class AuditLog{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer id;

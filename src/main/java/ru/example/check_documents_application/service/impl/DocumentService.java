@@ -23,7 +23,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.Scanner;
 import java.util.UUID;
@@ -42,7 +44,7 @@ public class DocumentService {
     @Autowired
     private final VerificationJobService verificationJobService;
 
-    public Document saveDocument(Document document, InputStream is) throws IOException, ServerException, InsufficientDataException,
+    public Document saveDocumentInMinio(Document document, InputStream is) throws IOException, ServerException, InsufficientDataException,
             ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException,
             XmlParserException, InternalException {
         User user = userService.getCurrentUser();
@@ -52,6 +54,14 @@ public class DocumentService {
         newDocument.setUser(user);
         newDocument.setHash(document.getHash());
         newDocument.setStoragePath("user1" + newDocument.getUser().getId().toString());
+        newDocument.setRetentionPeriod(Duration.ofDays(365*5));
+        newDocument.setUploadedAt(LocalDateTime.now());
+        if(document.getLastAccessed() != null){
+            newDocument.setExpiryDate(document.getLastAccessed().plusSeconds(newDocument.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        }
+        else{
+            newDocument.setExpiryDate(newDocument.getUploadedAt().plusSeconds(newDocument.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        }
         Document savedDocument = documentRepository.save(newDocument);
         minioClient.putObject(
                 PutObjectArgs.builder()
@@ -84,6 +94,12 @@ public class DocumentService {
         }
         Document document = documentRepository.findById(UUID.fromString(id)).get();
         document.setLastAccessed(LocalDateTime.now());
+        if(document.getLastAccessed() != null){
+            document.setExpiryDate(document.getLastAccessed().plusSeconds(document.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        }
+        else{
+            document.setExpiryDate(document.getUploadedAt().plusSeconds(document.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        }
         return documentRepository.save(document);
     }
     @SuppressWarnings("removal")
@@ -118,10 +134,12 @@ public class DocumentService {
                             PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
                 }
                 case "date_desc" -> {
-                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "uploadedAt"));
+                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page,
+                            limit, Sort.Direction.DESC, "uploadedAt"));
                 }
                 case "status" -> {
-                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "status"));
+                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page,
+                            limit, Sort.Direction.DESC, "status"));
                 }
             }
         }
@@ -132,7 +150,9 @@ public class DocumentService {
         return documentRepository.count();
     }
 
-    public StringBuilder getDocumentFromS3(String id) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    public StringBuilder getDocumentFromS3(String id) throws ServerException, InsufficientDataException,
+            ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException,
+            InvalidResponseException, XmlParserException, InternalException {
         Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
         if(optionalDocument.isEmpty()){
             throw new DocumentNotFoundException("Document not found");
@@ -145,7 +165,8 @@ public class DocumentService {
                         .object(document.getId() + ".xml")
                         .build());
         Scanner sc = new Scanner(stream);
-        StringBuilder result = new StringBuilder("<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
+        StringBuilder result = new StringBuilder(
+                "<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
         while(sc.hasNext()){
             result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<", "&lt;") + "\n");
         }

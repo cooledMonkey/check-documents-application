@@ -57,7 +57,7 @@ public class CheckDocumentsController {
             byte[] hash = MessageDigest.getInstance("MD5").digest(data);
             String checksum = new BigInteger(1, hash).toString(16);
             document.setHash(checksum);
-            Document newDocument = documentService.saveDocument(document, elem.getInputStream());
+            Document newDocument = documentService.saveDocumentInMinio(document, elem.getInputStream());
             taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId().toString()));
         }
         return ResponseEntity.ok(new UploadFilesResponse(taskResponses));

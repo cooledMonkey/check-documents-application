@@ -5,11 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.*;
+import org.hibernate.type.SqlTypes;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -36,9 +35,6 @@ public class Document {
     @ManyToOne
     @JoinColumn(name = "job_id")
     VerificationJob job;
-    @OneToOne
-    @OnDelete(action = OnDeleteAction.CASCADE)
-    VerificationReport verificationReport;
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
     User user;
@@ -54,9 +50,9 @@ public class Document {
     String status;
     @CreationTimestamp
     LocalDateTime uploadedAt;
-    //TODO: internal produces PSQL exception
-    //@Column(name = "retention_period", columnDefinition = "interval")
-    //private Duration retentionPeriod;
+    @Column(columnDefinition = "INTERVAL")
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    private Duration retentionPeriod;
     LocalDateTime lastAccessed;
     LocalDateTime expiryDate;
 }
