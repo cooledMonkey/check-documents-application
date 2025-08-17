@@ -30,6 +30,7 @@ import java.util.Optional;
 
 @RestController
 @Tag(name = "Взаимодействие с задачами проверки")
+@RequestMapping("/v1/jobs")
 @RequiredArgsConstructor
 public class JobController {
     @Autowired
@@ -43,7 +44,7 @@ public class JobController {
     @Autowired
     private final MinioClient minioClient;
 
-    @PostMapping(value = "/jobs")
+    @PostMapping(value = "")
     @Operation(summary = "Запуск проверки документов")
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException, ServerException,
             InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException,
@@ -78,7 +79,7 @@ public class JobController {
         return ResponseEntity.ok(new JobIdResponse(jobIds));
     }
 
-    @GetMapping(value = "/jobs/{job_id}")
+    @GetMapping(value = "/{job_id}")
     @Operation(summary = "Проверка статуса задачи")
     public ResponseEntity<JobStatusResponse> getJobStatus(@PathVariable String job_id){
         Optional<VerificationJob> optionalVerificationJob = verificationJobService.findById(job_id);

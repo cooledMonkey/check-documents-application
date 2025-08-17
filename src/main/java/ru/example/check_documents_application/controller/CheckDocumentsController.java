@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/documents")
+@RequestMapping("/v1/documents")
 @Tag(name = "Взаимодействие с документами")
 @RequiredArgsConstructor
 public class CheckDocumentsController {

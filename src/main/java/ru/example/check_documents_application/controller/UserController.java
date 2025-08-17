@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/v1")
 @Tag(name = "Работа с пользователем")
 public class UserController {
     @Autowired
