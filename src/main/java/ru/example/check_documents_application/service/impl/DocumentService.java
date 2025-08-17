@@ -1,6 +1,7 @@
 package ru.example.check_documents_application.service.impl;
 
 
+import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.errors.*;
@@ -24,6 +25,7 @@ import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Scanner;
 import java.util.UUID;
 
 @Service
@@ -128,5 +130,26 @@ public class DocumentService {
 
     public Long getCount(){
         return documentRepository.count();
+    }
+
+    public StringBuilder getDocumentFromS3(String id) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+        Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
+        if(optionalDocument.isEmpty()){
+            throw new DocumentNotFoundException("Document not found");
+        }
+        Document document = optionalDocument.get();
+        InputStream stream =
+                minioClient.getObject(GetObjectArgs
+                        .builder()
+                        .bucket("user1" + document.getUser().getId().toString())
+                        .object(document.getId() + ".xml")
+                        .build());
+        Scanner sc = new Scanner(stream);
+        StringBuilder result = new StringBuilder("<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
+        while(sc.hasNext()){
+            result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<", "&lt;") + "\n");
+        }
+        result.append("</div>");
+        return result;
     }
 }

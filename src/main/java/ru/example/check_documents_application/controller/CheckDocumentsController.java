@@ -3,6 +3,8 @@ package ru.example.check_documents_application.controller;
 import io.minio.errors.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,5 +109,13 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(documentHistoryResponse);
      }
 
+    @GetMapping("/{document_id}/preview")
+    @ApiResponse(description = "HTML представление документа", useReturnTypeSchema = true, content = @Content(mediaType = "text/html"))
+    @Operation(summary = "Получение html представления документа")
+    public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException, InsufficientDataException,
+             ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException,
+             InvalidResponseException, XmlParserException, InternalException {
+        return ResponseEntity.ok(documentService.getDocumentFromS3(document_id));
+    }
 }
 
