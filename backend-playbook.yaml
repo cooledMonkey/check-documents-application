@@ -12,7 +12,7 @@
 
     - name: Копировать docker-compose шаблон
       template:
-        src: /tmp/docker-compose.yaml.j2
+        src: docker-compose.yaml.j2
         dest: /opt/app/docker-compose.yaml
 
     - name: Запустить backend
