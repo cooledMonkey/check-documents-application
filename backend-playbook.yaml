@@ -3,13 +3,19 @@
   vars:
     backend_image: "{{ lookup('env','BACKEND_IMAGE') }}"
     frontend_image: "it-camp.innoca.local:5005/team38/client:latest"
-  tasks:
+  tasks:    
+    - name: Login to private registry
+      community.docker.docker_login:
+        registry_url: it-camp.innoca.local:5005
+        username: "IT-CAMP-CS-S-204"
+        password: "Ip9zzcDeZNk" #Это надо в Vault
+
     - name: Копировать docker-compose шаблон
       template:
         src: docker-compose.yaml.j2
         dest: /opt/app/docker-compose.yaml
 
     - name: Запустить backend
-      shell: docker compose up -d backend
+      shell: docker-compose up -d backend
       args:
         chdir: /opt/app
