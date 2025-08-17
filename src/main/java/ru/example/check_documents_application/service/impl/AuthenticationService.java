@@ -1,11 +1,13 @@
 package ru.example.check_documents_application.service.impl;
 
 import io.minio.errors.*;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.dto.ChangePasswordRequest;
 import ru.example.check_documents_application.dto.JwtAuthenticationResponse;
 import ru.example.check_documents_application.dto.LoginRequest;
 import ru.example.check_documents_application.dto.RegistrationRequest;
@@ -24,6 +26,8 @@ public class AuthenticationService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    public static final String BEARER_PREFIX = "Bearer ";
+    public static final String HEADER_NAME = "Authorization";
 
     public JwtAuthenticationResponse signUp(RegistrationRequest request) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         var user = User.builder()
@@ -68,5 +72,20 @@ public class AuthenticationService {
         userService.setLastLogin(userEmail);
         var jwt = jwtService.generateToken(user);
         return new JwtAuthenticationResponse(jwt);
+    }
+
+    public void logOut(HttpServletRequest request){
+        jwtService.revokeToken(request.getHeader(HEADER_NAME).substring(BEARER_PREFIX.length()));
+    }
+
+    public void changePassword(HttpServletRequest request, ChangePasswordRequest changePasswordRequest){
+        User user = userService.getCurrentUser();
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                user.getEmail(),
+                changePasswordRequest.getOldPassword()
+        ));
+        user.setPasswordHash(passwordEncoder.encode(changePasswordRequest.getNewPassword()));
+        userService.updateUser(user);
+        jwtService.revokeToken(request.getHeader(HEADER_NAME).substring(BEARER_PREFIX.length()));
     }
 }

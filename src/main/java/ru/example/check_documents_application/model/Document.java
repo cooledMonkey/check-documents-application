@@ -26,7 +26,6 @@ public class Document {
         this.fileSize = fileSize;
         this.hash = hash;
         this.status = status;
-        //this.retentionPeriod = "1 year 4 hours 25 minutes";
     }
 
     @Id

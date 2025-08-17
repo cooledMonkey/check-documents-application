@@ -43,4 +43,9 @@ public class GlobalExceptionHandler {
         ExceptionResponse response = new ExceptionResponse("Подпись JWT не совпадает с локально вычисленной подписью");
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
+    @ExceptionHandler(WrongOldPasswordException.class)
+    public ResponseEntity<ExceptionResponse> handleException(WrongOldPasswordException e) {
+        ExceptionResponse response = new ExceptionResponse("Неправильный старый пароль");
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
 }
