@@ -1,6 +1,5 @@
 package ru.example.check_documents_application.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +32,7 @@ public class KafkaConsumerService {
     @Autowired
     VerificationJobService verificationJobService;
 
-    @Transactional(propagation= Propagation.REQUIRES_NEW, readOnly=false)
+    @Transactional(propagation= Propagation.REQUIRES_NEW)
     @KafkaListener(topics = "verification-topic", groupId = "verification-group")
     public void processVerificationTask(VerificationTask task) throws IOException {
         log.info("Processing task: {}", task.getTaskId());
@@ -58,6 +57,18 @@ public class KafkaConsumerService {
         CryptoProCheckDocumentResponse response = objectMapper.readValue(result.getBytes(), CryptoProCheckDocumentResponse.class);
         verificationReport.setCryptoproResponse(result);
         verificationReportService.save(verificationReport);
+        if(response.results.getFirst().getVerificationResults().getFirst().getMessage()
+                .equals("Подпись математически корректна. ")){
+            document.setStatus("Изменения не вносились");
+        }
+        else if(response.results.getFirst().getVerificationResults().getFirst().getMessage()
+                .equals("XML подпись недействительна. ")){
+            document.setStatus("Изменения внесены");
+        }
+        else{
+            document.setStatus("Некорректный файл");
+        }
+        documentService.update(document);
         try{
             VerificationJob vj = document.getJob();
             vj.setStatus("completed");

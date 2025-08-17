@@ -146,8 +146,13 @@ public class DocumentService {
         return documentRepository.findAll(PageRequest.of(page, limit));
     }
 
-    public Long getCount(){
-        return documentRepository.count();
+    public Document update(Document document){
+        if(!documentRepository.existsById(document.getId())){
+            throw new DocumentNotFoundException("Document not found");
+        }
+        Document newDocument = documentRepository.findById(document.getId()).get();
+        newDocument.setStatus(document.getStatus());
+        return documentRepository.save(newDocument);
     }
 
     public StringBuilder getDocumentFromS3(String id) throws ServerException, InsufficientDataException,
@@ -168,7 +173,8 @@ public class DocumentService {
         StringBuilder result = new StringBuilder(
                 "<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
         while(sc.hasNext()){
-            result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<", "&lt;") + "\n");
+            result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<", "&lt;"))
+                    .append("\n");
         }
         result.append("</div>");
         return result;
