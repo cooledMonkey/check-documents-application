@@ -35,10 +35,12 @@ public class KafkaConsumerService {
     @Transactional(propagation= Propagation.REQUIRES_NEW)
     @KafkaListener(topics = "verification-topic", groupId = "verification-group")
     public void processVerificationTask(VerificationTask task) throws IOException {
-        log.info("Processing task: {}", task.getTaskId());
         MultipartFile mpf = (new CustomMultipartFile((task.getFiles()), task.getFileNames()));
+        Document document = documentService.findById(task.getTaskId()).get();
+        VerificationJob vj = document.getJob();
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
         String result = checkDocumentsService.sendCheckRequestToCryptoProSingle(mpf).block();
         String message = "";
         for (CryptoProCheckDocumentResponse.DocumentResult elem :
@@ -48,35 +50,35 @@ public class KafkaConsumerService {
             }
         }
         System.out.println(result);
-        Document document = documentService.findById(task.getTaskId()).get();
+
         VerificationReport verificationReport = new VerificationReport();
         verificationReport.setId(UUID.randomUUID());
         verificationReport.setDocument(document);
         verificationReport.setStatus(message);
         verificationReport.setJob(document.getJob());
-        CryptoProCheckDocumentResponse response = objectMapper.readValue(result.getBytes(), CryptoProCheckDocumentResponse.class);
         verificationReport.setCryptoproResponse(result);
         verificationReportService.save(verificationReport);
-        if(response.results.getFirst().getVerificationResults().getFirst().getMessage()
-                .equals("Подпись математически корректна. ")){
-            document.setStatus("Изменения не вносились");
-        }
-        else if(response.results.getFirst().getVerificationResults().getFirst().getMessage()
-                .equals("XML подпись недействительна. ")){
-            document.setStatus("Изменения внесены");
-        }
-        else{
-            document.setStatus("Некорректный файл");
-        }
+
+        document.setStatus(getDocumentStatusFromMessage(message));
         documentService.update(document);
+
         try{
-            VerificationJob vj = document.getJob();
             vj.setStatus("completed");
             vj.setCompletedAt(LocalDateTime.now());
             verificationJobService.update(vj, document.getUser());
         }
         catch(Exception ex){
             System.out.println("Exception!!!! " + ex.getMessage());
+        }
+    }
+
+    private String getDocumentStatusFromMessage(String message){
+        if (message.equals("Подпись математически корректна. ")) {
+            return "Изменения не вносились";
+        } else if (message.equals("XML подпись недействительна. ")) {
+            return "Изменения внесены";
+        } else {
+            return "Некорректный файл";
         }
     }
 }

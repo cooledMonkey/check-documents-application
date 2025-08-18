@@ -3,6 +3,9 @@ package ru.example.check_documents_application.service.impl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.minio.GetObjectArgs;
+import io.minio.MinioClient;
+import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -12,15 +15,18 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
-import ru.example.check_documents_application.dto.CheckResult;
-import ru.example.check_documents_application.dto.CryptoProCheckDocumentResponse;
-import ru.example.check_documents_application.dto.VerificationReportResponse;
+import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.exception.VerificationReportNotFoundException;
+import ru.example.check_documents_application.exception.VerifyJobNotPending;
 import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.VerificationJob;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +40,12 @@ public class CheckDocumentsServiceImpl {
     private final DocumentService documentService;
     @Autowired
     private final VerificationReportService verificationReportService;
+    @Autowired
+    private final VerificationJobService verificationJobService;
+    @Autowired
+    private final MinioClient minioClient;
+    @Autowired
+    private final KafkaProducerService kafkaProducerService;
 
     private final WebClient webClient;
 
@@ -64,14 +76,13 @@ public class CheckDocumentsServiceImpl {
         String cryptoProResponse = sendCheckRequestToCryptoProSingle(multipartFile).block();
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        CryptoProCheckDocumentResponse response = objectMapper.readValue(cryptoProResponse, CryptoProCheckDocumentResponse.class);
-        List<CheckResult> checkResultList = new ArrayList<>();
-        for (CryptoProCheckDocumentResponse.DocumentResult elem : response.results) {
-            for (CryptoProCheckDocumentResponse.VerificationDetail detail : elem.verificationResults) {
-                checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
-            }
-        }
-        return response;
+        //        List<CheckResult> checkResultList = new ArrayList<>();
+//        for (CryptoProCheckDocumentResponse.DocumentResult elem : response.results) {
+//            for (CryptoProCheckDocumentResponse.VerificationDetail detail : elem.verificationResults) {
+//                checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
+//            }
+//        }
+        return objectMapper.readValue(cryptoProResponse, CryptoProCheckDocumentResponse.class);
     }
 
     public VerificationReportResponse getVerificationReport(String documentId){
@@ -119,5 +130,36 @@ public class CheckDocumentsServiceImpl {
                 .body(BodyInserters.fromMultipartData(mbb.build()))
                 .retrieve()
                 .bodyToMono(String.class);
+    }
+
+    public JobIdResponse sendVerificationJobToKafka(DocumentIdRequest documentIds) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+        List<String> jobIds = new ArrayList<>();
+        for (String elem : documentIds.getDocument_ids()) {
+            Optional<Document> optionalDocument = documentService.findById(elem);
+            if (optionalDocument.isEmpty()) {
+                throw new DocumentNotFoundException("Document not found");
+            }
+            Document document = optionalDocument.get();
+            try (InputStream stream =
+                         minioClient.getObject(GetObjectArgs
+                                 .builder()
+                                 .bucket("user" + document.getUser().getId().toString())
+                                 .object(document.getId() + ".xml")
+                                 .build())) {
+                kafkaProducerService.sendVerificationTask(document.getId().toString(), stream.readAllBytes(),
+                        document.getOriginalName());
+                if (!document.getJob().getStatus().equals("pending")) {
+                    throw new VerifyJobNotPending();
+                }
+                VerificationJob newVerifyJob = document.getJob();
+                newVerifyJob.setStatus("processing");
+                newVerifyJob.setStartedAt(LocalDateTime.now());
+                verificationJobService.update(newVerifyJob, document.getUser());
+                jobIds.add(newVerifyJob.getId().toString());
+            } catch (RuntimeException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+        return new JobIdResponse(jobIds);
     }
 }

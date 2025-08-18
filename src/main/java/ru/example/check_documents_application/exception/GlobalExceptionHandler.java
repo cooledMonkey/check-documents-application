@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.example.check_documents_application.dto.ExceptionResponse;
@@ -45,6 +46,11 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(WrongOldPasswordException.class)
     public ResponseEntity<ExceptionResponse> handleException(WrongOldPasswordException e) {
+        ExceptionResponse response = new ExceptionResponse("Неправильный старый пароль");
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
+    @ExceptionHandler(UsernameNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleException(UsernameNotFoundException e) {
         ExceptionResponse response = new ExceptionResponse("Неправильный старый пароль");
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
