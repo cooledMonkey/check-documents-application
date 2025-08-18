@@ -41,7 +41,7 @@ public class UserServiceImpl {
         minioClient.makeBucket(
                 MakeBucketArgs
                         .builder()
-                        .bucket("user1" + newUser.getId().toString())
+                        .bucket("user" + newUser.getId().toString())
                         .build());
         return newUser;
     }

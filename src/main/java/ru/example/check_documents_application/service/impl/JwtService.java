@@ -11,7 +11,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.model.RevokedToken;
 import ru.example.check_documents_application.model.User;
-import ru.example.check_documents_application.repository.RevokedTokenRepository;
 
 import java.security.Key;
 import java.time.ZoneId;
@@ -26,7 +25,7 @@ public class JwtService {
     @Value("${token.signing.key}")
     private String jwtSigningKey;
     @Autowired
-    RevokedTokenRepository revokedTokenRepository;
+    RevokedTokenService revokedTokenService;
     @Autowired
     UserServiceImpl userServiceImpl;
 
@@ -83,13 +82,13 @@ public class JwtService {
     }
 
     private boolean isTokenRevoked(String token){
-        return revokedTokenRepository.existsById(UUID.fromString(extractJti(token)));
+        return revokedTokenService.existsById(UUID.fromString(extractJti(token)));
     }
 
     public void revokeToken(String token){
         User user = userServiceImpl.getByEmail(extractUserName(token));
         RevokedToken revokedToken = new RevokedToken(UUID.fromString(extractJti(token)), user
                 , extractExpiration(token).toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
-        revokedTokenRepository.save(revokedToken);
+        revokedTokenService.save(revokedToken);
     }
 }

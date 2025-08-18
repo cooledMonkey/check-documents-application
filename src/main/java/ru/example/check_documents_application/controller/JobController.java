@@ -59,7 +59,7 @@ public class JobController {
             try (InputStream stream =
                          minioClient.getObject(GetObjectArgs
                                  .builder()
-                                 .bucket("user1" + document.getUser().getId().toString())
+                                 .bucket("user" + document.getUser().getId().toString())
                                  .object(document.getId() + ".xml")
                                  .build())) {
                 kafkaProducerService.sendVerificationTask(document.getId().toString(), stream.readAllBytes(),

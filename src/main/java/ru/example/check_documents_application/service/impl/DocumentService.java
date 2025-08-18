@@ -1,9 +1,7 @@
 package ru.example.check_documents_application.service.impl;
 
 
-import io.minio.GetObjectArgs;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
+import io.minio.*;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.dto.DeletedDocumentId;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.User;
@@ -26,6 +25,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
 import java.util.UUID;
@@ -44,6 +44,8 @@ public class DocumentService {
     @Autowired
     private final VerificationJobService verificationJobService;
 
+    private final Duration retentionPeriod = Duration.ofDays(365*5);
+
     public Document saveDocumentInMinio(Document document, InputStream is) throws IOException, ServerException, InsufficientDataException,
             ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException,
             XmlParserException, InternalException {
@@ -53,8 +55,8 @@ public class DocumentService {
         newDocument.setJob(document.getJob());
         newDocument.setUser(user);
         newDocument.setHash(document.getHash());
-        newDocument.setStoragePath("user1" + newDocument.getUser().getId().toString());
-        newDocument.setRetentionPeriod(Duration.ofDays(365*5));
+        newDocument.setStoragePath("user" + newDocument.getUser().getId().toString());
+        newDocument.setRetentionPeriod(retentionPeriod);
         newDocument.setUploadedAt(LocalDateTime.now());
         if(document.getLastAccessed() != null){
             newDocument.setExpiryDate(document.getLastAccessed().plusSeconds(newDocument.getRetentionPeriod().get(ChronoUnit.SECONDS)));
@@ -65,7 +67,7 @@ public class DocumentService {
         Document savedDocument = documentRepository.save(newDocument);
         minioClient.putObject(
                 PutObjectArgs.builder()
-                        .bucket("user1" + newDocument.getUser().getId().toString())
+                        .bucket("user" + newDocument.getUser().getId().toString())
                         .object(savedDocument.getId().toString() + ".xml")
                         .stream(is, -1, 10485760)
                         .build());
@@ -166,7 +168,7 @@ public class DocumentService {
         InputStream stream =
                 minioClient.getObject(GetObjectArgs
                         .builder()
-                        .bucket("user1" + document.getUser().getId().toString())
+                        .bucket("user" + document.getUser().getId().toString())
                         .object(document.getId() + ".xml")
                         .build());
         Scanner sc = new Scanner(stream);
@@ -178,5 +180,16 @@ public class DocumentService {
         }
         result.append("</div>");
         return result;
+    }
+
+    public void deleteExpiredDocuments() throws ServerException, InsufficientDataException, ErrorResponseException,
+            IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException,
+            InternalException {
+        List<DeletedDocumentId> expiredDocumentsIds = documentRepository.deleteExpiredDocuments();
+        for(DeletedDocumentId elem: expiredDocumentsIds){
+            minioClient.removeObject(RemoveObjectArgs.builder()
+                    .bucket(elem.getStoragePath())
+                    .object(elem.getId().toString() + ".xml").build());
+        }
     }
 }
