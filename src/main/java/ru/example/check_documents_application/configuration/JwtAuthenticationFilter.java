@@ -70,7 +70,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
-    }catch (ExpiredJwtException ex) {
+    }catch (Exception ex) {
         resolver.resolveException(request, response, null, ex);
     }
     }
