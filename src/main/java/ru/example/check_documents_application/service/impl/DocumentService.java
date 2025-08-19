@@ -55,7 +55,7 @@ public class DocumentService {
         newDocument.setJob(document.getJob());
         newDocument.setUser(user);
         newDocument.setHash(document.getHash());
-        newDocument.setStoragePath("user" + newDocument.getUser().getId().toString());
+        newDocument.setStoragePath("user1" + newDocument.getUser().getId().toString());
         newDocument.setRetentionPeriod(retentionPeriod);
         newDocument.setUploadedAt(LocalDateTime.now());
         if(document.getLastAccessed() != null){
@@ -67,7 +67,7 @@ public class DocumentService {
         Document savedDocument = documentRepository.save(newDocument);
         minioClient.putObject(
                 PutObjectArgs.builder()
-                        .bucket("user" + newDocument.getUser().getId().toString())
+                        .bucket("user1" + newDocument.getUser().getId().toString())
                         .object(savedDocument.getId().toString() + ".xml")
                         .stream(is, -1, 10485760)
                         .build());
@@ -168,7 +168,7 @@ public class DocumentService {
         InputStream stream =
                 minioClient.getObject(GetObjectArgs
                         .builder()
-                        .bucket("user" + document.getUser().getId().toString())
+                        .bucket("user1" + document.getUser().getId().toString())
                         .object(document.getId() + ".xml")
                         .build());
         Scanner sc = new Scanner(stream);
