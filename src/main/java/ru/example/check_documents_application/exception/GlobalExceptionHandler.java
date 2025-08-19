@@ -16,17 +16,19 @@ import ru.example.check_documents_application.dto.ExceptionResponse;
 public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ExceptionResponse> handleException(BadCredentialsException e) {
-        ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        ExceptionResponse response = new ExceptionResponse("Неверные учетные данные");
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(UserBlockedException.class)
     public ResponseEntity<ExceptionResponse> handleException(UserBlockedException e) {
-        ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        ExceptionResponse response = new ExceptionResponse("Пользователь заблокирован на час, за 5 неудачных попыток " +
+                "входа");
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(VerifyJobNotPending.class)
     public ResponseEntity<ExceptionResponse> handleException(VerifyJobNotPending e) {
-        ExceptionResponse response = new ExceptionResponse("Невозможно отправить одну из задач в работу");
+        ExceptionResponse response = new ExceptionResponse("Невозможно отправить одну из задач или нескольно в работу," +
+                "потому что они не в состоянии ожидания");
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
     @ExceptionHandler(VerificationReportNotFoundException.class)
@@ -37,21 +39,36 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ExpiredJwtException.class)
     public ResponseEntity<ExceptionResponse> handleException(ExpiredJwtException e) {
         ExceptionResponse response = new ExceptionResponse("Просроченный JWT токен");
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(SignatureException.class)
     public ResponseEntity<ExceptionResponse> handleException(SignatureException e) {
         ExceptionResponse response = new ExceptionResponse("Подпись JWT не совпадает с локально вычисленной подписью");
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(WrongOldPasswordException.class)
     public ResponseEntity<ExceptionResponse> handleException(WrongOldPasswordException e) {
         ExceptionResponse response = new ExceptionResponse("Неправильный старый пароль");
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleException(UsernameNotFoundException e) {
-        ExceptionResponse response = new ExceptionResponse("Неправильный старый пароль");
+        ExceptionResponse response = new ExceptionResponse("Имя пользователя не найдено");
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleException(DocumentNotFoundException e) {
+        ExceptionResponse response = new ExceptionResponse("Документ не найден");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleException(UserNotFoundException e) {
+        ExceptionResponse response = new ExceptionResponse("Пользователь не найден");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(VerificationJobNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleException(VerificationJobNotFoundException e) {
+        ExceptionResponse response = new ExceptionResponse("Задача обработки документа не найдена");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
 }
