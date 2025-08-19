@@ -22,14 +22,16 @@ import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
+    public static final String BEARER_PREFIX = "Bearer ";
+    public static final String HEADER_NAME = "Authorization";
     private final UserServiceImpl userService;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
-    public static final String BEARER_PREFIX = "Bearer ";
-    public static final String HEADER_NAME = "Authorization";
 
-    public JwtAuthenticationResponse signUp(RegistrationRequest request) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    public JwtAuthenticationResponse signUp(RegistrationRequest request) throws ServerException,
+            InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         var user = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -45,16 +47,14 @@ public class AuthenticationService {
     public JwtAuthenticationResponse signIn(LoginRequest request) {
         String userEmail = request.getEmail();
         User singningUser = userService.getByEmail(userEmail);
-        if(singningUser.getIsLocked() == true){
-            if(singningUser.getLockedUntil().isBefore(LocalDateTime.now())){
+        if (singningUser.getIsLocked() == true) {
+            if (singningUser.getLockedUntil().isBefore(LocalDateTime.now())) {
                 singningUser.setIsLocked(false);
                 singningUser.setFailedLoginAttempts(0);
-            }
-            else{
+            } else {
                 throw new UserBlockedException("User blocked for 1 hour");
             }
-        }
-        else if(singningUser.getFailedLoginAttempts() >= 5){
+        } else if (singningUser.getFailedLoginAttempts() >= 5) {
             singningUser.setIsLocked(true);
             singningUser.setLockedUntil(LocalDateTime.now().plusMinutes(60));
             userService.updateUser(singningUser);
@@ -74,11 +74,11 @@ public class AuthenticationService {
         return new JwtAuthenticationResponse(jwt);
     }
 
-    public void logOut(HttpServletRequest request){
+    public void logOut(HttpServletRequest request) {
         jwtService.revokeToken(request.getHeader(HEADER_NAME).substring(BEARER_PREFIX.length()));
     }
 
-    public void changePassword(HttpServletRequest request, ChangePasswordRequest changePasswordRequest){
+    public void changePassword(HttpServletRequest request, ChangePasswordRequest changePasswordRequest) {
         User user = userService.getCurrentUser();
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                 user.getEmail(),

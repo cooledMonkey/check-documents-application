@@ -12,7 +12,8 @@ import ru.example.check_documents_application.dto.JobIdResponse;
 import ru.example.check_documents_application.dto.JobStatusResponse;
 import ru.example.check_documents_application.exception.VerificationJobNotFoundException;
 import ru.example.check_documents_application.model.VerificationJob;
-import ru.example.check_documents_application.service.impl.*;
+import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
+import ru.example.check_documents_application.service.impl.VerificationJobService;
 
 import java.io.IOException;
 import java.security.InvalidKeyException;
@@ -31,17 +32,17 @@ public class JobController {
 
     @PostMapping(value = "")
     @Operation(summary = "Запуск проверки документов")
-    ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException, ServerException,
-            InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException,
-            InvalidResponseException, XmlParserException, InternalException {
+    ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException,
+            ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         return ResponseEntity.ok(serviceCryptoPro.sendVerificationJobToKafka(documentIds));
     }
 
     @GetMapping(value = "/{job_id}")
     @Operation(summary = "Проверка статуса задачи")
-    public ResponseEntity<JobStatusResponse> getJobStatus(@PathVariable String job_id){
+    public ResponseEntity<JobStatusResponse> getJobStatus(@PathVariable String job_id) {
         Optional<VerificationJob> optionalVerificationJob = verificationJobService.findById(job_id);
-        if(optionalVerificationJob.isEmpty()){
+        if (optionalVerificationJob.isEmpty()) {
             throw new VerificationJobNotFoundException("Verification job not found exception");
         }
         VerificationJob verificationJob = optionalVerificationJob.get();

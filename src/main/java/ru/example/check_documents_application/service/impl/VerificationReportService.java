@@ -29,7 +29,8 @@ public class VerificationReportService {
             throw new VerificationReportNotFoundException("Verification report does not exist with id " +
                     verificationReport.getId());
         }
-        VerificationReport newVerificationReport = verificationReportRepository.findById(verificationReport.getId()).get();
+        VerificationReport newVerificationReport = verificationReportRepository.findById(verificationReport.getId())
+                .get();
         newVerificationReport.setJob(verificationReport.getJob());
         newVerificationReport.setDocument(verificationReport.getDocument());
         newVerificationReport.setStatus(verificationReport.getStatus());

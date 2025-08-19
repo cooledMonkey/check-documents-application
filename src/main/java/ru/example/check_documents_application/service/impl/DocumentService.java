@@ -1,6 +1,5 @@
 package ru.example.check_documents_application.service.impl;
 
-
 import io.minio.*;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
@@ -12,9 +11,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.dto.DeletedDocumentId;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
-import ru.example.check_documents_application.model.Document;
-import ru.example.check_documents_application.model.User;
-import ru.example.check_documents_application.model.VerificationReport;
+import ru.example.check_documents_application.model.*;
 import ru.example.check_documents_application.repository.DocumentRepository;
 import ru.example.check_documents_application.utils.DocumentSpecification;
 
@@ -44,11 +41,11 @@ public class DocumentService {
     @Autowired
     private final VerificationJobService verificationJobService;
 
-    private final Duration retentionPeriod = Duration.ofDays(365*5);
+    private final Duration retentionPeriod = Duration.ofDays(365 * 5);
 
-    public Document saveDocumentInMinio(Document document, InputStream is) throws IOException, ServerException, InsufficientDataException,
-            ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException,
-            XmlParserException, InternalException {
+    public Document saveDocumentInMinio(Document document, InputStream is) throws IOException, ServerException,
+            InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException, InvalidKeyException,
+            InvalidResponseException, XmlParserException, InternalException {
         User user = userService.getCurrentUser();
         Document newDocument = new Document(document.getOriginalName(), "", document.getFileSize(),
                 document.getHash(), document.getStatus());
@@ -58,11 +55,12 @@ public class DocumentService {
         newDocument.setStoragePath("user1" + newDocument.getUser().getId().toString());
         newDocument.setRetentionPeriod(retentionPeriod);
         newDocument.setUploadedAt(LocalDateTime.now());
-        if(document.getLastAccessed() != null){
-            newDocument.setExpiryDate(document.getLastAccessed().plusSeconds(newDocument.getRetentionPeriod().get(ChronoUnit.SECONDS)));
-        }
-        else{
-            newDocument.setExpiryDate(newDocument.getUploadedAt().plusSeconds(newDocument.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        if (document.getLastAccessed() != null) {
+            newDocument.setExpiryDate(document.getLastAccessed().plusSeconds(newDocument.getRetentionPeriod()
+                    .get(ChronoUnit.SECONDS)));
+        } else {
+            newDocument.setExpiryDate(newDocument.getUploadedAt().plusSeconds(newDocument.getRetentionPeriod()
+                    .get(ChronoUnit.SECONDS)));
         }
         Document savedDocument = documentRepository.save(newDocument);
         minioClient.putObject(
@@ -82,7 +80,7 @@ public class DocumentService {
     public void delete(String id) {
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
-        if(verificationReport.isPresent()){
+        if (verificationReport.isPresent()) {
             verificationJobService.save(verificationReport.get().getJob(),
                     verificationReport.get().getDocument().getUser());
             verificationReportService.delete(verificationReport.get().getId().toString());
@@ -96,38 +94,42 @@ public class DocumentService {
         }
         Document document = documentRepository.findById(UUID.fromString(id)).get();
         document.setLastAccessed(LocalDateTime.now());
-        if(document.getLastAccessed() != null){
-            document.setExpiryDate(document.getLastAccessed().plusSeconds(document.getRetentionPeriod().get(ChronoUnit.SECONDS)));
-        }
-        else{
-            document.setExpiryDate(document.getUploadedAt().plusSeconds(document.getRetentionPeriod().get(ChronoUnit.SECONDS)));
+        if (document.getLastAccessed() != null) {
+            document.setExpiryDate(document.getLastAccessed().plusSeconds(document.getRetentionPeriod()
+                    .get(ChronoUnit.SECONDS)));
+        } else {
+            document.setExpiryDate(document.getUploadedAt().plusSeconds(document.getRetentionPeriod()
+                    .get(ChronoUnit.SECONDS)));
         }
         return documentRepository.save(document);
     }
+
     @SuppressWarnings("removal")
-    public Page<Document> getReportHistory(String sort, String search, Integer page, Integer limit){
+    public Page<Document> getReportHistory(String sort, String search, Integer page, Integer limit) {
         Specification<Document> userIdSpecification =
                 Specification.where(DocumentSpecification.hasUserId(userService.getCurrentUser().getId()));
         Specification<Document> documentNameAndUserIdSpecification =
                 Specification.where(DocumentSpecification.hasOriginalName(search)).and(userIdSpecification);
-        if(sort != null && search == null){
+        if (sort != null && search == null) {
             switch (sort) {
                 case "date_asc" -> {
                     return documentRepository.findAll(userIdSpecification,
                             PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
                 }
                 case "date_desc" -> {
-                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "uploadedAt"));
+                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit,
+                            Sort.Direction.DESC, "uploadedAt"));
                 }
                 case "status" -> {
-                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit, Sort.Direction.DESC, "status"));
+                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit,
+                            Sort.Direction.DESC, "status"));
                 }
             }
         }
-        if(search != null && sort == null){
+        if (search != null && sort == null) {
             return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit));
         }
-        if(search != null && sort != null){
+        if (search != null && sort != null) {
             Specification<Document> documentNameAndSpecification =
                     Specification.where(DocumentSpecification.hasOriginalName(search));
             switch (sort) {
@@ -148,8 +150,8 @@ public class DocumentService {
         return documentRepository.findAll(PageRequest.of(page, limit));
     }
 
-    public Document update(Document document){
-        if(!documentRepository.existsById(document.getId())){
+    public Document update(Document document) {
+        if (!documentRepository.existsById(document.getId())) {
             throw new DocumentNotFoundException("Document not found");
         }
         Document newDocument = documentRepository.findById(document.getId()).get();
@@ -161,7 +163,7 @@ public class DocumentService {
             ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException,
             InvalidResponseException, XmlParserException, InternalException {
         Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
-        if(optionalDocument.isEmpty()){
+        if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found");
         }
         Document document = optionalDocument.get();
@@ -174,9 +176,9 @@ public class DocumentService {
         Scanner sc = new Scanner(stream);
         StringBuilder result = new StringBuilder(
                 "<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
-        while(sc.hasNext()){
-            result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<", "&lt;"))
-                    .append("\n");
+        while (sc.hasNext()) {
+            result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<",
+                            "&lt;")).append("\n");
         }
         result.append("</div>");
         return result;
@@ -186,7 +188,7 @@ public class DocumentService {
             IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException,
             InternalException {
         List<DeletedDocumentId> expiredDocumentsIds = documentRepository.deleteExpiredDocuments();
-        for(DeletedDocumentId elem: expiredDocumentsIds){
+        for (DeletedDocumentId elem : expiredDocumentsIds) {
             minioClient.removeObject(RemoveObjectArgs.builder()
                     .bucket(elem.getStoragePath())
                     .object(elem.getId().toString() + ".xml").build());

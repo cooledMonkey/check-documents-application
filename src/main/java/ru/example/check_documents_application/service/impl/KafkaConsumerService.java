@@ -42,13 +42,13 @@ public class KafkaConsumerService {
             exclude = {NullPointerException.class}, traversingCauses = "true",
             dltStrategy = DltStrategy.NO_DLT,
             backoff = @Backoff(delay = 5000, multiplier = 2, maxDelay = 20000))
-    @Transactional(propagation= Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     @KafkaListener(topics = "verification-topic", groupId = "verification-group")
     public void processVerificationTask(VerificationTask task) throws IOException {
         MultipartFile mpf = (new CustomMultipartFile((task.getFiles()), task.getFileNames()));
         Document document = documentService.findById(task.getTaskId()).get();
         VerificationJob vj = document.getJob();
-        try{
+        try {
             ObjectMapper objectMapper = new ObjectMapper();
             objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -75,22 +75,20 @@ public class KafkaConsumerService {
             vj.setStatus("completed");
             vj.setCompletedAt(LocalDateTime.now());
             verificationJobService.update(vj, document.getUser());
-        }
-        catch(Throwable ex){
+        } catch (Throwable ex) {
             verificationJobService.update(setFailedStatus(vj), document.getUser());
             throw ex;
         }
     }
 
-    private VerificationJob setFailedStatus(VerificationJob verificationJob){
+    private VerificationJob setFailedStatus(VerificationJob verificationJob) {
         Integer retryCount = verificationJob.getRetryCount();
-        if(retryCount == 0 || retryCount == 1){
+        if (retryCount == 0 || retryCount == 1) {
             verificationJob.setStatus("pending");
             verificationJob.setNextRetryAt(LocalDateTime.now().plus(
-                    Duration.ofSeconds(5L * retryCount*retryCount)));
+                    Duration.ofSeconds(5L * retryCount * retryCount)));
             verificationJob.setRetryCount(retryCount + 1);
-        }
-        else if (retryCount == 2){
+        } else if (retryCount == 2) {
             verificationJob.setStatus("failed");
             verificationJob.setRetryCount(retryCount + 1);
             verificationJob.setNextRetryAt(null);
@@ -98,7 +96,7 @@ public class KafkaConsumerService {
         return verificationJob;
     }
 
-    private String getDocumentStatusFromMessage(String message){
+    private String getDocumentStatusFromMessage(String message) {
         if (message.equals("Подпись математически корректна. ")) {
             return "Изменения не вносились";
         } else if (message.equals("XML подпись недействительна. ")) {

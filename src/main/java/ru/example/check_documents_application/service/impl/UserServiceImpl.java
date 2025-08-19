@@ -24,13 +24,15 @@ public class UserServiceImpl {
     private final UserRepository repository;
 
     @Autowired
-    private MinioClient minioClient;
+    private final MinioClient minioClient;
 
     public User save(User user) {
         return repository.save(user);
     }
 
-    public User create(User user) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    public User create(User user) throws ServerException, InsufficientDataException, ErrorResponseException,
+            IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException,
+            InternalException {
         if (repository.existsByEmail(user.getEmail())) {
             throw new RuntimeException("Пользователь с таким email уже существует");
         }
@@ -82,7 +84,6 @@ public class UserServiceImpl {
     }
 
     public User getCurrentUser() {
-        // Получение имени пользователя из контекста Spring Security
         var username = SecurityContextHolder.getContext().getAuthentication().getName();
         return getByEmail(username);
     }

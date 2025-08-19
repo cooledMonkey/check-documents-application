@@ -19,8 +19,8 @@ public class VerificationJobService {
     @Autowired
     private final UserServiceImpl userService;
 
-    public VerificationJob save(VerificationJob verificationJob, User user){
-        if(user == null){
+    public VerificationJob save(VerificationJob verificationJob, User user) {
+        if (user == null) {
             user = userService.getCurrentUser();
         }
         verificationJob.setUser(user);
@@ -28,15 +28,14 @@ public class VerificationJobService {
         return verificationJobRepository.save(verificationJob);
     }
 
-    public VerificationJob update(VerificationJob verificationJob, User user){
-        if(!verificationJobRepository.existsById(verificationJob.getId())){
+    public VerificationJob update(VerificationJob verificationJob, User user) {
+        if (!verificationJobRepository.existsById(verificationJob.getId())) {
             throw new VerificationJobNotFoundException("Verification job not found exception");
         }
         VerificationJob newVerificationJob = verificationJobRepository.findById(verificationJob.getId()).get();
-        try{
+        try {
             newVerificationJob.setStatus(verificationJob.getStatus());
-        }
-        catch (RuntimeException e){
+        } catch (RuntimeException e) {
             System.out.println(e.getMessage());
         }
         newVerificationJob.setUser(verificationJob.getUser());
@@ -47,7 +46,8 @@ public class VerificationJobService {
         newVerificationJob.setStartedAt(verificationJob.getStartedAt());
         return save(newVerificationJob, user);
     }
-    public Optional<VerificationJob> findById(String id){
+
+    public Optional<VerificationJob> findById(String id) {
         return verificationJobRepository.findById(UUID.fromString(id));
     }
 }

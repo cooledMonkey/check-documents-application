@@ -31,7 +31,9 @@ public class UserController {
 
     @PostMapping("/auth/registration")
     @Operation(summary = "Регистрация пользователя")
-    public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) throws ServerException,
+            InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         return authenticationService.signUp(request);
     }
 
@@ -57,7 +59,7 @@ public class UserController {
 
     @GetMapping(value = "users/me")
     @Operation(summary = "Получение профиля пользователя")
-    public ResponseEntity<UserProfileResponse> getUserProfile(){
+    public ResponseEntity<UserProfileResponse> getUserProfile() {
         User user = userService.getCurrentUser();
         return ResponseEntity.ok(new UserProfileResponse(user.getId(), user.getEmail(), user.getFullName(),
                 user.getCreatedAt()));

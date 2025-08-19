@@ -28,7 +28,7 @@ public class ScheduledCleaning {
     }
 
     @Scheduled(cron = "0 0 21 * * *")
-    public void cleanExpiredTokens(){
+    public void cleanExpiredTokens() {
         revokedTokenService.deleteExpiredTokens();
     }
 }

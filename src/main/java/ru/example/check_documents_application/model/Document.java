@@ -5,7 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.*;
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Duration;
@@ -17,17 +19,9 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Check(constraints = "status IN ('pending', 'processing', 'Изменения не вносились', 'Изменения внесены', 'Некорректный файл')")
+@Check(constraints = "status IN ('pending', 'processing', 'Изменения не вносились', 'Изменения внесены', " +
+        "'Некорректный файл')")
 public class Document {
-    public Document(String originalName, String storagePath, Long fileSize, String hash,
-                    String status) {
-        this.originalName = originalName;
-        this.storagePath = storagePath;
-        this.fileSize = fileSize;
-        this.hash = hash;
-        this.status = status;
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     UUID id;
@@ -49,9 +43,18 @@ public class Document {
     String status;
     @CreationTimestamp
     LocalDateTime uploadedAt;
+    LocalDateTime lastAccessed;
+    LocalDateTime expiryDate;
     @Column(columnDefinition = "INTERVAL")
     @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
     private Duration retentionPeriod;
-    LocalDateTime lastAccessed;
-    LocalDateTime expiryDate;
+
+    public Document(String originalName, String storagePath, Long fileSize, String hash,
+                    String status) {
+        this.originalName = originalName;
+        this.storagePath = storagePath;
+        this.fileSize = fileSize;
+        this.hash = hash;
+        this.status = status;
+    }
 }

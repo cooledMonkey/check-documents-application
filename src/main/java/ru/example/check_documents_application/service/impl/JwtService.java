@@ -22,12 +22,12 @@ import java.util.function.Function;
 
 @Service
 public class JwtService {
-    @Value("${token.signing.key}")
-    private String jwtSigningKey;
     @Autowired
     RevokedTokenService revokedTokenService;
     @Autowired
     UserServiceImpl userServiceImpl;
+    @Value("${token.signing.key}")
+    private String jwtSigningKey;
 
     public String extractUserName(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -74,18 +74,19 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser().setSigningKey(getSigningKey()).build().parseClaimsJws(token).getBody();}
+        return Jwts.parser().setSigningKey(getSigningKey()).build().parseClaimsJws(token).getBody();
+    }
 
     private Key getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSigningKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    private boolean isTokenRevoked(String token){
+    private boolean isTokenRevoked(String token) {
         return revokedTokenService.existsById(UUID.fromString(extractJti(token)));
     }
 
-    public void revokeToken(String token){
+    public void revokeToken(String token) {
         User user = userServiceImpl.getByEmail(extractUserName(token));
         RevokedToken revokedToken = new RevokedToken(UUID.fromString(extractJti(token)), user
                 , extractExpiration(token).toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());

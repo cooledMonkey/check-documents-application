@@ -7,12 +7,13 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
-public class HistoryItem{
+public class HistoryItem {
     UUID id;
     String originalName;
     String status;
     LocalDateTime uploadedAt;
-    public HistoryItem(Document document){
+
+    public HistoryItem(Document document) {
         this.id = document.getId();
         this.originalName = document.getOriginalName();
         this.status = document.getStatus();

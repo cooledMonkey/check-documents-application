@@ -18,7 +18,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuditLog{
+public class AuditLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer id;
@@ -29,8 +29,8 @@ public class AuditLog{
     String action;
     String targetType;
     UUID targetId;
-    @JdbcTypeCode(SqlTypes.JSON)
-    private Json details;
     InetAddress ipAddress;
     LocalDateTime createdAt;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Json details;
 }

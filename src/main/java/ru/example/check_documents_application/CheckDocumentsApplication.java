@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class CheckDocumentsApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(CheckDocumentsApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(CheckDocumentsApplication.class, args);
+    }
 
 }

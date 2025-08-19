@@ -12,16 +12,15 @@ public class RevokedTokenService {
     @Autowired
     RevokedTokenRepository revokedTokenRepository;
 
-    public RevokedToken save(RevokedToken revokedToken){
+    public RevokedToken save(RevokedToken revokedToken) {
         return revokedTokenRepository.save(revokedToken);
     }
 
-
-    public boolean existsById(UUID id){
+    public boolean existsById(UUID id) {
         return revokedTokenRepository.existsById(id);
     }
 
-    public void deleteExpiredTokens(){
+    public void deleteExpiredTokens() {
         revokedTokenRepository.deleteExpiredTokens();
     }
 }

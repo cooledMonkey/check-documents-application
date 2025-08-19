@@ -1,8 +1,5 @@
 package ru.example.check_documents_application.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.errors.*;
@@ -16,11 +13,8 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import ru.example.check_documents_application.dto.*;
-import ru.example.check_documents_application.exception.DocumentNotFoundException;
-import ru.example.check_documents_application.exception.VerificationReportNotFoundException;
-import ru.example.check_documents_application.exception.VerifyJobNotPending;
-import ru.example.check_documents_application.model.Document;
-import ru.example.check_documents_application.model.VerificationJob;
+import ru.example.check_documents_application.exception.*;
+import ru.example.check_documents_application.model.*;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +43,7 @@ public class CheckDocumentsServiceImpl {
 
     private final WebClient webClient;
 
-    public ResponseEntity<String> getPolicy(){
+    public ResponseEntity<String> getPolicy() {
         return ResponseEntity.ok(webClient.get()
                 .uri("/policy")
                 .retrieve()
@@ -58,34 +52,7 @@ public class CheckDocumentsServiceImpl {
                 .block());
     }
 
-    public List<CheckResult> checkDocuments(MultipartFile[] multipartFile) throws JsonProcessingException {
-        String cryptoProResponse = sendCheckRequestToCryptoPro(multipartFile).block();
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        CryptoProCheckDocumentResponse response = objectMapper.readValue(cryptoProResponse, CryptoProCheckDocumentResponse.class);
-        List<CheckResult> checkResultList = new ArrayList<>();
-        for (CryptoProCheckDocumentResponse.DocumentResult elem : response.results) {
-            for (CryptoProCheckDocumentResponse.VerificationDetail detail : elem.verificationResults) {
-                checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
-            }
-        }
-        return checkResultList;
-    }
-
-    public CryptoProCheckDocumentResponse checkDocument(MultipartFile multipartFile) throws JsonProcessingException {
-        String cryptoProResponse = sendCheckRequestToCryptoProSingle(multipartFile).block();
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        //        List<CheckResult> checkResultList = new ArrayList<>();
-//        for (CryptoProCheckDocumentResponse.DocumentResult elem : response.results) {
-//            for (CryptoProCheckDocumentResponse.VerificationDetail detail : elem.verificationResults) {
-//                checkResultList.add(new CheckResult(elem.signedDocumentName, detail.message));
-//            }
-//        }
-        return objectMapper.readValue(cryptoProResponse, CryptoProCheckDocumentResponse.class);
-    }
-
-    public VerificationReportResponse getVerificationReport(String documentId){
+    public VerificationReportResponse getVerificationReport(String documentId) {
         VerificationReportResponse verificationReportResponse = new VerificationReportResponse();
         Optional<Document> optionalDocument = documentService.findById(documentId);
         if (optionalDocument.isEmpty()) {
@@ -111,7 +78,7 @@ public class CheckDocumentsServiceImpl {
     public Mono<String> sendCheckRequestToCryptoProSingle(MultipartFile multipartFile) {
         MultipartBodyBuilder mbb = new MultipartBodyBuilder();
 
-            mbb.part("document", multipartFile.getResource());
+        mbb.part("document", multipartFile.getResource());
 
         return webClient.post()
                 .uri("signatures/package")
@@ -120,19 +87,9 @@ public class CheckDocumentsServiceImpl {
                 .bodyToMono(String.class);
     }
 
-    public Mono<String> sendCheckRequestToCryptoPro(MultipartFile[] multipartFile) {
-        MultipartBodyBuilder mbb = new MultipartBodyBuilder();
-        for(MultipartFile mf: multipartFile){
-            mbb.part("document", mf.getResource());
-        }
-        return webClient.post()
-                .uri("signatures/package")
-                .body(BodyInserters.fromMultipartData(mbb.build()))
-                .retrieve()
-                .bodyToMono(String.class);
-    }
-
-    public JobIdResponse sendVerificationJobToKafka(DocumentIdRequest documentIds) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    public JobIdResponse sendVerificationJobToKafka(DocumentIdRequest documentIds) throws ServerException,
+            InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         List<String> jobIds = new ArrayList<>();
         for (String elem : documentIds.getDocument_ids()) {
             Optional<Document> optionalDocument = documentService.findById(elem);

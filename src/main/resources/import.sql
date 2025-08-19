@@ -18,4 +18,4 @@ CREATE INDEX idx_notifications_created ON notification(created_at);
 CREATE INDEX idx_audit_logs_created ON audit_log(created_at);
 
 CREATE INDEX idx_audit_logs_user_id ON audit_log(user_id);
---CREATE INDEX idx_users_locked_until ON user(locked_until) WHERE is_locked = TRUE;
+CREATE INDEX idx_users_locked_until ON users(locked_until) WHERE is_locked = TRUE;

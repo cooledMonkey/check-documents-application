@@ -1,13 +1,12 @@
 package ru.example.check_documents_application.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.Setter;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class VerificationReportResponse {
@@ -21,6 +20,7 @@ public class VerificationReportResponse {
     private String status;
     private CryptoproResponseDto cryptoproResponse;
 
+    @Setter
     private LocalDateTime createdAt;
 
     @JsonProperty("id")
@@ -57,13 +57,9 @@ public class VerificationReportResponse {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 }
 
-
-
+@Setter
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @AllArgsConstructor
 class CryptoproResponseDto {
@@ -74,7 +70,4 @@ class CryptoproResponseDto {
         return file;
     }
 
-    public void setFile(String file) {
-        this.file = file;
-    }
 }

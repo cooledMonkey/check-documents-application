@@ -16,7 +16,9 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.VerificationJob;
-import ru.example.check_documents_application.service.impl.*;
+import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
+import ru.example.check_documents_application.service.impl.DocumentService;
+import ru.example.check_documents_application.service.impl.VerificationJobService;
 
 import java.io.IOException;
 import java.math.BigInteger;
@@ -40,10 +42,11 @@ public class CheckDocumentsController {
 
     @PostMapping(value = "")
     @Operation(summary = "Загрузка файлов", description = "Можно загрузить несколько файлов сразу")
-    ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description = "Все части multipart должны иметь название file")
-                                                    @RequestParam("file") MultipartFile[] multipartFiles) throws IOException,
-            NoSuchAlgorithmException, ServerException, InsufficientDataException, ErrorResponseException,
-            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
+    ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description =
+            "Все части multipart должны иметь название file") @RequestParam("file") MultipartFile[] multipartFiles)
+            throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException,
+            ErrorResponseException, InvalidKeyException, InvalidResponseException, XmlParserException,
+            InternalException {
         List<TaskResponse> taskResponses = new ArrayList<>();
         for (MultipartFile elem : multipartFiles) {
             VerificationJob vj = new VerificationJob();
@@ -58,7 +61,8 @@ public class CheckDocumentsController {
             String checksum = new BigInteger(1, hash).toString(16);
             document.setHash(checksum);
             Document newDocument = documentService.saveDocumentInMinio(document, elem.getInputStream());
-            taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId().toString()));
+            taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId()
+                    .toString()));
         }
         return ResponseEntity.ok(new UploadFilesResponse(taskResponses));
     }
@@ -79,7 +83,7 @@ public class CheckDocumentsController {
 
     @GetMapping("/{document_id}/report")
     @Operation(summary = "Получение отчета о проверке")
-    public ResponseEntity<VerificationReportResponse> getVerifReport(@PathVariable String document_id) {
+    public ResponseEntity<VerificationReportResponse> getVerifyReport(@PathVariable String document_id) {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
     }
 
@@ -93,13 +97,13 @@ public class CheckDocumentsController {
     @Operation(summary = "Получение истории документов")
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
             @Parameter(description = "На выбор: date_desc, date_asc, status")
-            @RequestParam(value = "sort", required = false)String sort,
+            @RequestParam(value = "sort", required = false) String sort,
             @Parameter(description = "Имя файла с расширением .xml")
             @RequestParam(value = "search",
-                    required = false)String search,
+                    required = false) String search,
             @Parameter(description = "Нумерация начинается с нуля")
-            @RequestParam("page")Integer page,
-            @RequestParam("limit")Integer limit){
+            @RequestParam("page") Integer page,
+            @RequestParam("limit") Integer limit) {
         DocumentHistoryResponse documentHistoryResponse = new DocumentHistoryResponse(0L, page,
                 limit, new ArrayList<>());
         Page<Document> pagesDocument = documentService.getReportHistory(sort, search, page, limit);
@@ -107,14 +111,15 @@ public class CheckDocumentsController {
                 documentHistoryResponse.getItems().add(new HistoryItem(x)));
         documentHistoryResponse.setTotal(pagesDocument.getTotalElements());
         return ResponseEntity.ok(documentHistoryResponse);
-     }
+    }
 
     @GetMapping("/{document_id}/preview")
-    @ApiResponse(description = "HTML представление документа", useReturnTypeSchema = true, content = @Content(mediaType = "text/html"))
+    @ApiResponse(description = "HTML представление документа", useReturnTypeSchema = true, content =
+    @Content(mediaType = "text/html"))
     @Operation(summary = "Получение html представления документа")
-    public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException, InsufficientDataException,
-             ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException,
-             InvalidResponseException, XmlParserException, InternalException {
+    public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException,
+            InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
+            InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         return ResponseEntity.ok(documentService.getDocumentFromS3(document_id));
     }
 }
