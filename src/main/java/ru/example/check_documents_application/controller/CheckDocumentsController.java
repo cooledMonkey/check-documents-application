@@ -96,17 +96,21 @@ public class CheckDocumentsController {
     @GetMapping(value = "")
     @Operation(summary = "Получение истории документов")
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
-            @Parameter(description = "На выбор: date_desc, date_asc, status")
-            @RequestParam(value = "sort", required = false) String sort,
+            @Parameter(description = "На выбор: date_desc, date_asc")
+            @RequestParam(value = "sortByDate", required = false)
+            String sortByDate,
+            @Parameter(description = "status")
+            @RequestParam(value = "filterByStatus", required = false)
+            String sortByStatus,
             @Parameter(description = "Имя файла с расширением .xml")
-            @RequestParam(value = "search",
-                    required = false) String search,
+            @RequestParam(value = "search", required = false)
+            String search,
             @Parameter(description = "Нумерация начинается с нуля")
             @RequestParam("page") Integer page,
             @RequestParam("limit") Integer limit) {
         DocumentHistoryResponse documentHistoryResponse = new DocumentHistoryResponse(0L, page,
                 limit, new ArrayList<>());
-        Page<Document> pagesDocument = documentService.getReportHistory(sort, search, page, limit);
+        Page<Document> pagesDocument = documentService.getReportHistory(sortByDate, sortByStatus, search, page, limit);
         pagesDocument.get().forEach(x ->
                 documentHistoryResponse.getItems().add(new HistoryItem(x)));
         documentHistoryResponse.setTotal(pagesDocument.getTotalElements());

@@ -16,6 +16,7 @@ public class DocumentSpecification {
 
     public static Specification<Document> hasOriginalName(String originalName) {
         return (root, query, cb) ->
-                originalName == null ? null : cb.equal(root.get("originalName"), originalName);
+                originalName == null ? null : cb.like(cb.lower(root.get("originalName")),
+                        "%" + originalName.toLowerCase() + "%");
     }
 }

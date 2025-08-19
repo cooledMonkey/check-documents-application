@@ -1,6 +1,9 @@
 package ru.example.check_documents_application.service.impl;
 
-import io.minio.*;
+import io.minio.GetObjectArgs;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +14,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.dto.DeletedDocumentId;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
-import ru.example.check_documents_application.model.*;
+import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.User;
+import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.repository.DocumentRepository;
 import ru.example.check_documents_application.utils.DocumentSpecification;
 
@@ -105,13 +110,53 @@ public class DocumentService {
     }
 
     @SuppressWarnings("removal")
-    public Page<Document> getReportHistory(String sort, String search, Integer page, Integer limit) {
+    public Page<Document> getReportHistory(String sortByDate, String sortByStatus, String search, Integer page, Integer limit) {
         Specification<Document> userIdSpecification =
                 Specification.where(DocumentSpecification.hasUserId(userService.getCurrentUser().getId()));
         Specification<Document> documentNameAndUserIdSpecification =
                 Specification.where(DocumentSpecification.hasOriginalName(search)).and(userIdSpecification);
-        if (sort != null && search == null) {
-            switch (sort) {
+        Specification<Document> statusAndUserIdSpecification =
+                Specification.where(DocumentSpecification.hasStatus(sortByStatus)).and(userIdSpecification);
+        Specification<Document> statusAndDocumentNameAndUserIdSpecification =
+                Specification.where(DocumentSpecification.hasStatus(sortByStatus)).and(documentNameAndUserIdSpecification);
+        if (sortByDate != null && sortByStatus != null && search != null) {
+            switch (sortByDate) {
+                case "date_asc" -> {
+                    return documentRepository.findAll(statusAndDocumentNameAndUserIdSpecification,
+                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
+                }
+                case "date_desc" -> {
+                    return documentRepository.findAll(statusAndDocumentNameAndUserIdSpecification, PageRequest.of(page, limit,
+                            Sort.Direction.DESC, "uploadedAt"));
+                }
+            }
+        }
+        if (sortByDate != null && sortByStatus != null && search == null) {
+            switch (sortByDate) {
+                case "date_asc" -> {
+                    return documentRepository.findAll(statusAndUserIdSpecification,
+                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt", "status"));
+                }
+                case "date_desc" -> {
+                    return documentRepository.findAll(statusAndUserIdSpecification, PageRequest.of(page, limit,
+                            Sort.Direction.DESC, "uploadedAt", "status"));
+                }
+            }
+        }
+        if (sortByDate != null && sortByStatus == null && search != null) {
+            switch (sortByDate) {
+                case "date_asc" -> {
+                    return documentRepository.findAll(documentNameAndUserIdSpecification,
+                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
+                }
+                case "date_desc" -> {
+                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit,
+                            Sort.Direction.DESC, "uploadedAt"));
+                }
+            }
+        }
+        if (sortByDate != null && sortByStatus == null && search == null) {
+            switch (sortByDate) {
                 case "date_asc" -> {
                     return documentRepository.findAll(userIdSpecification,
                             PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
@@ -120,30 +165,18 @@ public class DocumentService {
                     return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit,
                             Sort.Direction.DESC, "uploadedAt"));
                 }
-                case "status" -> {
-                    return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit,
-                            Sort.Direction.DESC, "status"));
-                }
             }
         }
-        if (search != null && sort == null) {
+        if (sortByDate == null && sortByStatus != null && search != null) {
+            return documentRepository.findAll(statusAndDocumentNameAndUserIdSpecification, PageRequest.of(page, limit,
+                    Sort.Direction.DESC, "status"));
+        }
+        if (sortByDate == null && sortByStatus != null && search == null) {
+            return documentRepository.findAll(statusAndUserIdSpecification, PageRequest.of(page, limit,
+                    Sort.Direction.DESC, "status"));
+        }
+        if (sortByDate == null && sortByStatus == null && search != null) {
             return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit));
-        }
-        if (search != null && sort != null) {
-            switch (sort) {
-                case "date_asc" -> {
-                    return documentRepository.findAll(documentNameAndUserIdSpecification,
-                            PageRequest.of(page, limit, Sort.Direction.ASC, "uploadedAt"));
-                }
-                case "date_desc" -> {
-                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page,
-                            limit, Sort.Direction.DESC, "uploadedAt"));
-                }
-                case "status" -> {
-                    return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page,
-                            limit, Sort.Direction.DESC, "status"));
-                }
-            }
         }
         return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit));
     }
@@ -176,7 +209,7 @@ public class DocumentService {
                 "<style>\n.multiline {\n  white-space: pre-wrap;\n}\n</style>\n<div class=\"multiline\">");
         while (sc.hasNext()) {
             result.append(sc.nextLine().replaceAll(">", "&gt;").replaceAll("<",
-                            "&lt;")).append("\n");
+                    "&lt;")).append("\n");
         }
         result.append("</div>");
         return result;
