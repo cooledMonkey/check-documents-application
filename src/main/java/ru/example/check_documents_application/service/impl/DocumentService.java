@@ -130,8 +130,6 @@ public class DocumentService {
             return documentRepository.findAll(documentNameAndUserIdSpecification, PageRequest.of(page, limit));
         }
         if (search != null && sort != null) {
-            Specification<Document> documentNameAndSpecification =
-                    Specification.where(DocumentSpecification.hasOriginalName(search));
             switch (sort) {
                 case "date_asc" -> {
                     return documentRepository.findAll(documentNameAndUserIdSpecification,
@@ -147,7 +145,7 @@ public class DocumentService {
                 }
             }
         }
-        return documentRepository.findAll(PageRequest.of(page, limit));
+        return documentRepository.findAll(userIdSpecification, PageRequest.of(page, limit));
     }
 
     public Document update(Document document) {
