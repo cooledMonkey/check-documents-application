@@ -11,6 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class JwtAuthenticationResponse {
-    @Schema(example = "UzI1NiJ9eyJwYXNzd29yZCI6IiQyYSQxMCQyUmlFTjBwZThlV2RQTC5LTnZMdUlDcGLCJlbWFpbCI6ImhlbGxvMU")
+    @Schema(example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
     private String token;
 }

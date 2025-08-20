@@ -2,6 +2,9 @@ package ru.example.check_documents_application.controller;
 
 import io.minio.errors.*;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,7 +25,6 @@ import java.security.NoSuchAlgorithmException;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/v1")
-@Tag(name = "Работа с пользователем")
 public class UserController {
     @Autowired
     private final AuthenticationService authenticationService;
@@ -31,6 +33,7 @@ public class UserController {
 
     @PostMapping("/auth/registration")
     @Operation(summary = "Регистрация пользователя")
+    @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
     public JwtAuthenticationResponse signUp(@RequestBody @Valid RegistrationRequest request) throws ServerException,
             InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
@@ -38,27 +41,43 @@ public class UserController {
     }
 
     @PostMapping("/auth/login")
-    @Operation(summary = "Вход пользователя")
+    @Operation(summary = "Аутентификация пользователя")
+    @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
+    @ApiResponse(responseCode = "200", description = "Успешная аутентификация", content =
+            {@Content(mediaType = "application/json", schema = @Schema(implementation = JwtAuthenticationResponse.class))})
+//    @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Неверные учетные данные", content = {@Content()})
+    @ApiResponse(responseCode = "423", description = "Аккаунт заблокирован", content = {@Content(mediaType =
+            "application/json", schema = @Schema(implementation = UserLockedResponse.class))})
     public JwtAuthenticationResponse signIn(@RequestBody @Valid LoginRequest request) {
         return authenticationService.signIn(request);
     }
 
     @PostMapping("/auth/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Выход из аккаунта", description = "Происходит отзыв токена")
+    @Operation(summary = "Выход из системы")
+    //@ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
     public void logout(HttpServletRequest request) {
         authenticationService.logOut(request);
     }
 
     @PostMapping("/auth/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Смена пароля", description = "Происходит отзыв токена")
+    @Operation(summary = "Смена пароля")
+    @ApiResponse(responseCode = "204", description = "Пароль успешно изменен", content = {@Content(schema = @Schema())})
+    //TODO: реально ли возвращается 401
+    //@ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
     public void changePassword(HttpServletRequest request, @RequestBody ChangePasswordRequest changePasswordRequest) {
         authenticationService.changePassword(request, changePasswordRequest);
     }
 
+    @Tag(name = "Пользователь", description = "Управление профилем")
     @GetMapping(value = "users/me")
-    @Operation(summary = "Получение профиля пользователя")
+    @ApiResponse(responseCode = "200", description = "Успешный запрос", content =
+            {@Content(mediaType = "application/json", schema = @Schema(implementation = UserProfileResponse.class))})
+    @Operation(summary = "Информация о текущем пользователе")
     public ResponseEntity<UserProfileResponse> getUserProfile() {
         User user = userService.getCurrentUser();
         return ResponseEntity.ok(new UserProfileResponse(user.getId(), user.getEmail(), user.getFullName(),

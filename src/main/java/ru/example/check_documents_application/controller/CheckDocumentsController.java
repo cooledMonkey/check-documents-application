@@ -4,7 +4,9 @@ import io.minio.errors.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +32,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/v1/documents")
-@Tag(name = "Взаимодействие с документами")
 @RequiredArgsConstructor
 public class CheckDocumentsController {
     @Autowired
@@ -41,7 +42,8 @@ public class CheckDocumentsController {
     private final VerificationJobService verificationJobService;
 
     @PostMapping(value = "")
-    @Operation(summary = "Загрузка файлов", description = "Можно загрузить несколько файлов сразу")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
+    @Operation(summary = "Загрузка XML-документо")
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description =
             "Все части multipart должны иметь название file") @RequestParam("file") MultipartFile[] multipartFiles)
             throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException,
@@ -70,43 +72,58 @@ public class CheckDocumentsController {
     @DeleteMapping(value = "/{document_id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Удаление документа")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
     public void deleteDocument(@PathVariable String document_id) {
         documentService.delete(document_id);
     }
 
     @PatchMapping(value = "/{document_id}/access")
     @Operation(summary = "Обновление времени доступа к документу")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<UpdateLastAccessResponse> updateLastAccess(@PathVariable String document_id) {
         Document document = documentService.updateLastAccess(document_id);
         return ResponseEntity.ok(new UpdateLastAccessResponse(document_id, document.getLastAccessed()));
     }
 
     @GetMapping("/{document_id}/report")
-    @Operation(summary = "Получение отчета о проверке")
+    @Operation(summary = "Получение верификационного отчёта")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<VerificationReportResponse> getVerifyReport(@PathVariable String document_id) {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
     }
 
     @GetMapping(value = "/policy")
     @Operation(summary = "Настройки сервиса криптоПро")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
     ResponseEntity<String> getPolicy() {
         return checkDocumentsService.getPolicy();
     }
 
     @GetMapping(value = "")
+    @Tag(name = "История", description = "История операций с документами")
     @Operation(summary = "Получение истории документов")
+    @ApiResponse(responseCode = "200", description = "История документов", content = {@Content(mediaType = "application/json",
+    schema = @Schema(implementation = DocumentHistoryResponse.class))})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
-            @Parameter(description = "На выбор: date_desc, date_asc")
+            @Parameter(description = "Поле для сортировки: date_asc (по дате возрастание), date_desc (по дате убывание)")
             @RequestParam(value = "sortByDate", required = false)
+            @Schema(allowableValues = {"date_asc", "date_desc"})
             String sortByDate,
-            @Parameter(description = "status")
+            @Parameter(description = "Поле для фильтрации: pending, Изменения не вносились, Изменения внесены, Некорректный файл")
             @RequestParam(value = "filterByStatus", required = false)
+            @Schema(allowableValues = {"pending", "Изменения не вносились", "Изменения внесены", "Некорректный файл"})
             String sortByStatus,
-            @Parameter(description = "Имя файла с расширением .xml")
+            @Parameter(description = "Поиск по названию файла")
             @RequestParam(value = "search", required = false)
             String search,
-            @Parameter(description = "Нумерация начинается с нуля")
-            @RequestParam("page") Integer page,
+            @Parameter(description = "Номер страницы")
+            @Schema(defaultValue = "1")
+            @RequestParam("page")
+            Integer page,
+            @Schema(defaultValue = "20")
+            @Parameter(description = "Количество элементов на странице")
             @RequestParam("limit") Integer limit) {
         DocumentHistoryResponse documentHistoryResponse = new DocumentHistoryResponse(0L, page,
                 limit, new ArrayList<>());
@@ -120,7 +137,8 @@ public class CheckDocumentsController {
     @GetMapping("/{document_id}/preview")
     @ApiResponse(description = "HTML представление документа", useReturnTypeSchema = true, content =
     @Content(mediaType = "text/html"))
-    @Operation(summary = "Получение html представления документа")
+    @Tag(name = "Документы", description = "Работа с электронными документами")
+    @Operation(summary = "Просмотр документа в HTML")
     public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException,
             InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {

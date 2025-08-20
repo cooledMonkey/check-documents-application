@@ -10,6 +10,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.example.check_documents_application.dto.ExceptionResponse;
+import ru.example.check_documents_application.dto.UserLockedResponse;
+
+import java.time.LocalDateTime;
 
 @Hidden
 @RestControllerAdvice
@@ -17,13 +20,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ExceptionResponse> handleException(BadCredentialsException e) {
         ExceptionResponse response = new ExceptionResponse("Неверные учетные данные");
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
     @ExceptionHandler(UserBlockedException.class)
-    public ResponseEntity<ExceptionResponse> handleException(UserBlockedException e) {
-        ExceptionResponse response = new ExceptionResponse("Пользователь заблокирован на час, за 5 неудачных попыток " +
-                "входа");
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    public ResponseEntity<UserLockedResponse> handleException(UserBlockedException e) {
+        UserLockedResponse userLockedResponse = new UserLockedResponse();
+        userLockedResponse.setLockedUntil(LocalDateTime.now().plusHours(1L));
+        return new ResponseEntity<>(userLockedResponse, HttpStatus.LOCKED);
     }
     @ExceptionHandler(VerifyJobNotPending.class)
     public ResponseEntity<ExceptionResponse> handleException(VerifyJobNotPending e) {

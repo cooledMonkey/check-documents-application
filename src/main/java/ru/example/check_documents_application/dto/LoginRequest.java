@@ -11,10 +11,11 @@ public class LoginRequest {
     @Size(min = 5, max = 255, message = "Адрес электронной почты должен содержать от 5 до 255 символов")
     @NotBlank(message = "Адрес электронной почты не может быть пустыми")
     @Email(message = "Email адрес должен быть в формате user@example.com")
-    @Schema(example = "hello@mail.ru")
+    @Schema(example = "user@example.com")
     private String email;
 
     @Size(min = 8, max = 255, message = "Длина пароля должна быть от 8 до 255 символов")
     @NotBlank(message = "Пароль не может быть пустыми")
+    @Schema(example = "password123")
     private String password;
 }

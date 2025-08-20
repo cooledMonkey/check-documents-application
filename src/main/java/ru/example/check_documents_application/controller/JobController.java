@@ -2,9 +2,14 @@ package ru.example.check_documents_application.controller;
 
 import io.minio.errors.*;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.example.check_documents_application.dto.DocumentIdRequest;
@@ -21,7 +26,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
 
 @RestController
-@Tag(name = "Взаимодействие с задачами проверки")
+@Tag(name = "Задачи проверки", description = "Управление процессами верификации")
 @RequestMapping("/v1/jobs")
 @RequiredArgsConstructor
 public class JobController {
@@ -31,6 +36,9 @@ public class JobController {
     private final VerificationJobService verificationJobService;
 
     @PostMapping(value = "")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @ApiResponse(responseCode = "202", description = "Задачи проверки созданы", content = {@Content(
+            mediaType = "application/json", schema = @Schema(implementation = JobIdResponse.class))})
     @Operation(summary = "Запуск проверки документов")
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException,
             ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException,
@@ -39,8 +47,12 @@ public class JobController {
     }
 
     @GetMapping(value = "/{job_id}")
-    @Operation(summary = "Проверка статуса задачи")
-    public ResponseEntity<JobStatusResponse> getJobStatus(@PathVariable String job_id) {
+    @Operation(summary = "Статус задачи проверки")
+    @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
+            mediaType = "application/json", schema = @Schema(implementation = JobStatusResponse.class))})
+    public ResponseEntity<JobStatusResponse> getJobStatus(
+            @Parameter(description = "UUID задачи")
+            @PathVariable String job_id) {
         Optional<VerificationJob> optionalVerificationJob = verificationJobService.findById(job_id);
         if (optionalVerificationJob.isEmpty()) {
             throw new VerificationJobNotFoundException("Verification job not found exception");
