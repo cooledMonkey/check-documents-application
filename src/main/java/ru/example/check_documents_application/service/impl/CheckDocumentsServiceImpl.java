@@ -115,6 +115,7 @@ public class CheckDocumentsServiceImpl {
                 jobIds.add(newVerifyJob.getId().toString());
             } catch (RuntimeException e) {
                 System.out.println(e.getMessage());
+                throw e;
             }
         }
         return new JobIdResponse(jobIds);

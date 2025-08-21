@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import ru.example.check_documents_application.exception.NotAuthorizedException;
 import ru.example.check_documents_application.service.impl.JwtService;
 import ru.example.check_documents_application.service.impl.UserServiceImpl;
 
@@ -39,8 +40,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             var authHeader = request.getHeader(HEADER_NAME);
             if (StringUtils.isEmpty(authHeader) || !StringUtils.startsWith(authHeader, BEARER_PREFIX)) {
-                filterChain.doFilter(request, response);
-                return;
+                //filterChain.doFilter(request, response);
+                throw new NotAuthorizedException();
+                //return;
             }
 
             var jwt = authHeader.substring(BEARER_PREFIX.length());

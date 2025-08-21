@@ -36,9 +36,11 @@ public class JobController {
     private final VerificationJobService verificationJobService;
 
     @PostMapping(value = "")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    @ApiResponse(responseCode = "202", description = "Задачи проверки созданы", content = {@Content(
+    @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
             mediaType = "application/json", schema = @Schema(implementation = JobIdResponse.class))})
+    @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    //@ApiResponse(responseCode = "429", description = "Слишком много запросов", content = {@Content()})
     @Operation(summary = "Запуск проверки документов")
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException,
             ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException,
@@ -50,6 +52,8 @@ public class JobController {
     @Operation(summary = "Статус задачи проверки")
     @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
             mediaType = "application/json", schema = @Schema(implementation = JobStatusResponse.class))})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "404", description = "Задача не найдена", content = {@Content()})
     public ResponseEntity<JobStatusResponse> getJobStatus(
             @Parameter(description = "UUID задачи")
             @PathVariable String job_id) {
