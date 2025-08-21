@@ -45,7 +45,7 @@ public class UserController {
     @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
     @ApiResponse(responseCode = "200", description = "Успешная аутентификация", content =
             {@Content(mediaType = "application/json", schema = @Schema(implementation = JwtAuthenticationResponse.class))})
-//    @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
+    @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
     @ApiResponse(responseCode = "401", description = "Неверные учетные данные", content = {@Content()})
     @ApiResponse(responseCode = "423", description = "Аккаунт заблокирован", content = {@Content(mediaType =
             "application/json", schema = @Schema(implementation = UserLockedResponse.class))})
@@ -56,7 +56,7 @@ public class UserController {
     @PostMapping("/auth/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Выход из системы")
-    //@ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
     @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
     public void logout(HttpServletRequest request) {
         authenticationService.logOut(request);
@@ -66,10 +66,10 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Смена пароля")
     @ApiResponse(responseCode = "204", description = "Пароль успешно изменен", content = {@Content(schema = @Schema())})
-    //TODO: реально ли возвращается 401
-    //@ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
     @Tag(name = "Аутентификация", description = "Управление доступом пользователей")
-    public void changePassword(HttpServletRequest request, @RequestBody ChangePasswordRequest changePasswordRequest) {
+    public void changePassword(HttpServletRequest request, @RequestBody @Valid ChangePasswordRequest changePasswordRequest) {
         authenticationService.changePassword(request, changePasswordRequest);
     }
 

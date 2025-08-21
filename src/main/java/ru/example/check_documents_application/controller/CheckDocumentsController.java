@@ -43,9 +43,9 @@ public class CheckDocumentsController {
 
     @PostMapping(value = "")
     @Tag(name = "Документы", description = "Работа с электронными документами")
-    @Operation(summary = "Загрузка XML-документо")
+    @Operation(summary = "Загрузка XML-документов")
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description =
-            "Все части multipart должны иметь название file") @RequestParam("file") MultipartFile[] multipartFiles)
+            "XML файлы для загрузки") @RequestParam("file") MultipartFile[] multipartFiles)
             throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException,
             ErrorResponseException, InvalidKeyException, InvalidResponseException, XmlParserException,
             InternalException {
@@ -93,8 +93,8 @@ public class CheckDocumentsController {
     }
 
     @GetMapping(value = "/policy")
-    @Operation(summary = "Настройки сервиса криптоПро")
-    @Tag(name = "Документы", description = "Работа с электронными документами")
+//    @Operation(summary = "Настройки сервиса криптоПро")
+//    @Tag(name = "Документы", description = "Работа с электронными документами")
     ResponseEntity<String> getPolicy() {
         return checkDocumentsService.getPolicy();
     }
@@ -104,8 +104,8 @@ public class CheckDocumentsController {
     @Operation(summary = "Получение истории документов")
     @ApiResponse(responseCode = "200", description = "История документов", content = {@Content(mediaType = "application/json",
     schema = @Schema(implementation = DocumentHistoryResponse.class))})
-    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
-    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
+//    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+//    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
             @Parameter(description = "Поле для сортировки: date_asc (по дате возрастание), date_desc (по дате убывание)")
             @RequestParam(value = "sortByDate", required = false)

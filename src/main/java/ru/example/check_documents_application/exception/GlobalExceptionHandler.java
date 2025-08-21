@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleException(UsernameNotFoundException e) {
-        ExceptionResponse response = new ExceptionResponse("Имя пользователя не найдено");
+        ExceptionResponse response = new ExceptionResponse("Неверные учетные данные");
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
     @ExceptionHandler(DocumentNotFoundException.class)
@@ -73,5 +73,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionResponse> handleException(VerificationJobNotFoundException e) {
         ExceptionResponse response = new ExceptionResponse("Задача обработки документа не найдена");
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(NotAuthorizedException.class)
+    public ResponseEntity<ExceptionResponse> handleException(NotAuthorizedException e) {
+        ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
 }

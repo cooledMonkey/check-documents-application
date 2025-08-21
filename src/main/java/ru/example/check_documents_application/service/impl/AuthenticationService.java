@@ -11,6 +11,7 @@ import ru.example.check_documents_application.dto.ChangePasswordRequest;
 import ru.example.check_documents_application.dto.JwtAuthenticationResponse;
 import ru.example.check_documents_application.dto.LoginRequest;
 import ru.example.check_documents_application.dto.RegistrationRequest;
+import ru.example.check_documents_application.exception.NotAuthorizedException;
 import ru.example.check_documents_application.exception.UserBlockedException;
 import ru.example.check_documents_application.model.User;
 
@@ -75,10 +76,16 @@ public class AuthenticationService {
     }
 
     public void logOut(HttpServletRequest request) {
+        if (request.getHeader(HEADER_NAME) == null) {
+            throw new NotAuthorizedException();
+        }
         jwtService.revokeToken(request.getHeader(HEADER_NAME).substring(BEARER_PREFIX.length()));
     }
 
     public void changePassword(HttpServletRequest request, ChangePasswordRequest changePasswordRequest) {
+        if (request.getHeader(HEADER_NAME) == null) {
+            throw new NotAuthorizedException();
+        }
         User user = userService.getCurrentUser();
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                 user.getEmail(),
