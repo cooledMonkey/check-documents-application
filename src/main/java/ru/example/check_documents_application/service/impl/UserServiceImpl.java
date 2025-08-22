@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.exception.UserAlreadyExists;
 import ru.example.check_documents_application.exception.UserNotFoundException;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.repository.UserRepository;
@@ -34,7 +35,7 @@ public class UserServiceImpl {
             IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException,
             InternalException {
         if (repository.existsByEmail(user.getEmail())) {
-            throw new RuntimeException("Пользователь с таким email уже существует");
+            throw new UserAlreadyExists();
         }
         user.setCreatedAt(LocalDateTime.now());
         user.setFailedLoginAttempts(0);

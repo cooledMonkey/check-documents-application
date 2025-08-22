@@ -84,4 +84,9 @@ public class GlobalExceptionHandler {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
         return new ResponseEntity<>(response, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
+    @ExceptionHandler(UserAlreadyExists.class)
+    public ResponseEntity<ExceptionResponse> handleException(UserAlreadyExists e) {
+        ExceptionResponse response = new ExceptionResponse("Пользователь с таким email уже существует");
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    }
 }
