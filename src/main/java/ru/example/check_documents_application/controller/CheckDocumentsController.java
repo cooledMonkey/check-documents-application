@@ -14,8 +14,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.*;
+import ru.example.check_documents_application.exception.NotSupportedContentFile;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
@@ -24,6 +26,7 @@ import ru.example.check_documents_application.service.impl.VerificationJobServic
 
 import java.io.IOException;
 import java.math.BigInteger;
+import java.net.URI;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -43,7 +46,13 @@ public class CheckDocumentsController {
 
     @PostMapping(value = "")
     @Tag(name = "Документы", description = "Работа с электронными документами")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Документы успешно загружены", content =
+            {@Content(mediaType = "application/json", schema = @Schema(implementation = UploadFilesResponse.class))})
     @Operation(summary = "Загрузка XML-документов")
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "413", description = "Превышен размер файла", content = {@Content()})
+    @ApiResponse(responseCode = "415", description = "Неподдерживаемый тип файла", content = {@Content()})
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description =
             "XML файлы для загрузки") @RequestParam("file") MultipartFile[] multipartFiles)
             throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException,
@@ -51,6 +60,10 @@ public class CheckDocumentsController {
             InternalException {
         List<TaskResponse> taskResponses = new ArrayList<>();
         for (MultipartFile elem : multipartFiles) {
+            String type = elem.getContentType();
+            if(!type.equals("application/xml")){
+                throw new NotSupportedContentFile();
+            }
             VerificationJob vj = new VerificationJob();
             vj.setStatus("pending");
 
@@ -66,12 +79,15 @@ public class CheckDocumentsController {
             taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId()
                     .toString()));
         }
-        return ResponseEntity.ok(new UploadFilesResponse(taskResponses));
+        return ResponseEntity.created(URI.create("")).body(new UploadFilesResponse(taskResponses));
     }
 
     @DeleteMapping(value = "/{document_id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Удаление документа")
+    @ApiResponse(responseCode = "204", description = "Документ удален", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public void deleteDocument(@PathVariable String document_id) {
         documentService.delete(document_id);
@@ -79,6 +95,10 @@ public class CheckDocumentsController {
 
     @PatchMapping(value = "/{document_id}/access")
     @Operation(summary = "Обновление времени доступа к документу")
+    @ApiResponse(responseCode = "200", description = "Время доступа обновлено", content =
+            {@Content(mediaType = "application/json", schema = @Schema(implementation = UpdateLastAccessResponse.class))})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<UpdateLastAccessResponse> updateLastAccess(@PathVariable String document_id) {
         Document document = documentService.updateLastAccess(document_id);
@@ -87,6 +107,10 @@ public class CheckDocumentsController {
 
     @GetMapping("/{document_id}/report")
     @Operation(summary = "Получение верификационного отчёта")
+    @ApiResponse(responseCode = "200", description = "Верификационный отчёт", content =
+            {@Content(mediaType = "application/json", schema = @Schema(implementation = VerificationReportResponse.class))})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "404", description = "Отчёт не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<VerificationReportResponse> getVerifyReport(@PathVariable String document_id) {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
@@ -104,7 +128,7 @@ public class CheckDocumentsController {
     @Operation(summary = "Получение истории документов")
     @ApiResponse(responseCode = "200", description = "История документов", content = {@Content(mediaType = "application/json",
     schema = @Schema(implementation = DocumentHistoryResponse.class))})
-//    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
 //    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
             @Parameter(description = "Поле для сортировки: date_asc (по дате возрастание), date_desc (по дате убывание)")
@@ -135,8 +159,9 @@ public class CheckDocumentsController {
     }
 
     @GetMapping("/{document_id}/preview")
-    @ApiResponse(description = "HTML представление документа", useReturnTypeSchema = true, content =
-    @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "200", description = "HTML представление документа", content = {@Content(mediaType = "text/html")})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     @Operation(summary = "Просмотр документа в HTML")
     public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException,

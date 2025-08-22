@@ -83,6 +83,9 @@ public class DocumentService {
     }
 
     public void delete(String id) {
+        if(!documentRepository.existsById(UUID.fromString(id))){
+            throw new DocumentNotFoundException("Document not found");
+        }
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
         if (verificationReport.isPresent()) {

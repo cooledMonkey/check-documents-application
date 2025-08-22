@@ -79,4 +79,9 @@ public class GlobalExceptionHandler {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
+    @ExceptionHandler(NotSupportedContentFile.class)
+    public ResponseEntity<ExceptionResponse> handleException(NotSupportedContentFile e) {
+        ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
 }

@@ -77,6 +77,7 @@ public class UserController {
     @GetMapping(value = "users/me")
     @ApiResponse(responseCode = "200", description = "Успешный запрос", content =
             {@Content(mediaType = "application/json", schema = @Schema(implementation = UserProfileResponse.class))})
+    @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
     @Operation(summary = "Информация о текущем пользователе")
     public ResponseEntity<UserProfileResponse> getUserProfile() {
         User user = userService.getCurrentUser();

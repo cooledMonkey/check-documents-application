@@ -36,7 +36,7 @@ public class JobController {
     private final VerificationJobService verificationJobService;
 
     @PostMapping(value = "")
-    @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
+    @ApiResponse(responseCode = "202", description = "Задачи проверки созданы", content = {@Content(
             mediaType = "application/json", schema = @Schema(implementation = JobIdResponse.class))})
     @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
@@ -45,7 +45,7 @@ public class JobController {
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException,
             ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
-        return ResponseEntity.ok(serviceCryptoPro.sendVerificationJobToKafka(documentIds));
+        return ResponseEntity.accepted().body(serviceCryptoPro.sendVerificationJobToKafka(documentIds));
     }
 
     @GetMapping(value = "/{job_id}")
