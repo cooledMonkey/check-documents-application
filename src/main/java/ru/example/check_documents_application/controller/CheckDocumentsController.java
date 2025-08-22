@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +14,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.exception.NotSupportedContentFile;
@@ -44,6 +43,7 @@ public class CheckDocumentsController {
     @Autowired
     private final VerificationJobService verificationJobService;
 
+    @SecurityRequirement(name = "BearerAuth")
     @PostMapping(value = "")
     @Tag(name = "Документы", description = "Работа с электронными документами")
     @ResponseStatus(HttpStatus.CREATED)
@@ -82,6 +82,7 @@ public class CheckDocumentsController {
         return ResponseEntity.created(URI.create("")).body(new UploadFilesResponse(taskResponses));
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @DeleteMapping(value = "/{document_id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Удаление документа")
@@ -93,6 +94,7 @@ public class CheckDocumentsController {
         documentService.delete(document_id);
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @PatchMapping(value = "/{document_id}/access")
     @Operation(summary = "Обновление времени доступа к документу")
     @ApiResponse(responseCode = "200", description = "Время доступа обновлено", content =
@@ -105,6 +107,7 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(new UpdateLastAccessResponse(document_id, document.getLastAccessed()));
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @GetMapping("/{document_id}/report")
     @Operation(summary = "Получение верификационного отчёта")
     @ApiResponse(responseCode = "200", description = "Верификационный отчёт", content =
@@ -116,13 +119,14 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
     }
 
-    @GetMapping(value = "/policy")
+//    @GetMapping(value = "/policy")
 //    @Operation(summary = "Настройки сервиса криптоПро")
 //    @Tag(name = "Документы", description = "Работа с электронными документами")
-    ResponseEntity<String> getPolicy() {
-        return checkDocumentsService.getPolicy();
-    }
+//    ResponseEntity<String> getPolicy() {
+//        return checkDocumentsService.getPolicy();
+//    }
 
+    @SecurityRequirement(name = "BearerAuth")
     @GetMapping(value = "")
     @Tag(name = "История", description = "История операций с документами")
     @Operation(summary = "Получение истории документов")
@@ -158,6 +162,7 @@ public class CheckDocumentsController {
         return ResponseEntity.ok(documentHistoryResponse);
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @GetMapping("/{document_id}/preview")
     @ApiResponse(responseCode = "200", description = "HTML представление документа", content = {@Content(mediaType = "text/html")})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})

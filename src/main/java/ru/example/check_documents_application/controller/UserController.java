@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -53,6 +54,7 @@ public class UserController {
         return authenticationService.signIn(request);
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @PostMapping("/auth/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Выход из системы")
@@ -62,6 +64,7 @@ public class UserController {
         authenticationService.logOut(request);
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @PostMapping("/auth/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Смена пароля")
@@ -73,6 +76,7 @@ public class UserController {
         authenticationService.changePassword(request, changePasswordRequest);
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @Tag(name = "Пользователь", description = "Управление профилем")
     @GetMapping(value = "users/me")
     @ApiResponse(responseCode = "200", description = "Успешный запрос", content =

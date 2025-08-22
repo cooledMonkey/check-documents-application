@@ -42,7 +42,7 @@ public class AuthenticationService {
         userService.create(user);
 
         var jwt = jwtService.generateToken(user);
-        return new JwtAuthenticationResponse(jwt);
+        return new JwtAuthenticationResponse(jwt, 86400L);
     }
 
     public JwtAuthenticationResponse signIn(LoginRequest request) {
@@ -72,7 +72,7 @@ public class AuthenticationService {
         userService.setToZeroLoginAttempts(userEmail);
         userService.setLastLogin(userEmail);
         var jwt = jwtService.generateToken(user);
-        return new JwtAuthenticationResponse(jwt);
+        return new JwtAuthenticationResponse(jwt, 86400L);
     }
 
     public void logOut(HttpServletRequest request) {

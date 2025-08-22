@@ -13,4 +13,6 @@ import lombok.NoArgsConstructor;
 public class JwtAuthenticationResponse {
     @Schema(example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
     private String token;
+    @Schema(example = "86400")
+    private Long expiresIn = 86400L;
 }

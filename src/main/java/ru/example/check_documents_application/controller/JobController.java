@@ -6,10 +6,10 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.example.check_documents_application.dto.DocumentIdRequest;
@@ -35,6 +35,7 @@ public class JobController {
     @Autowired
     private final VerificationJobService verificationJobService;
 
+    @SecurityRequirement(name = "BearerAuth")
     @PostMapping(value = "")
     @ApiResponse(responseCode = "202", description = "Задачи проверки созданы", content = {@Content(
             mediaType = "application/json", schema = @Schema(implementation = JobIdResponse.class))})
@@ -48,6 +49,7 @@ public class JobController {
         return ResponseEntity.accepted().body(serviceCryptoPro.sendVerificationJobToKafka(documentIds));
     }
 
+    @SecurityRequirement(name = "BearerAuth")
     @GetMapping(value = "/{job_id}")
     @Operation(summary = "Статус задачи проверки")
     @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
