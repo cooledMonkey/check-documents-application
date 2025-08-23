@@ -21,10 +21,7 @@ import java.io.InputStream;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 
 @Service
@@ -54,11 +51,14 @@ public class CheckDocumentsServiceImpl {
                 .block());
     }
 
-    public VerificationReportResponse getVerificationReport(String documentId) {
+    public VerificationReportResponse getVerificationReport(String documentId, User user) {
         VerificationReportResponse verificationReportResponse = new VerificationReportResponse();
         Optional<Document> optionalDocument = documentService.findById(documentId);
         if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found with id");
+        }
+        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+            throw new AccessDeniedToDocument();
         }
         Document document = optionalDocument.get();
         Optional<ru.example.check_documents_application.model.VerificationReport> optionalVerifyReport =
@@ -89,7 +89,7 @@ public class CheckDocumentsServiceImpl {
                 .bodyToMono(String.class);
     }
 
-    public JobIdResponse sendVerificationJobToKafka(DocumentIdRequest documentIds) throws ServerException,
+    public JobIdResponse sendVerificationJobToKafka(DocumentIdRequest documentIds, User user) throws ServerException,
             InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
         List<String> jobIds = new ArrayList<>();
@@ -97,6 +97,9 @@ public class CheckDocumentsServiceImpl {
             Optional<Document> optionalDocument = documentService.findById(elem);
             if (optionalDocument.isEmpty()) {
                 throw new DocumentNotFoundException("Document not found");
+            }
+            if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+                throw new AccessDeniedToDocument();
             }
             Document document = optionalDocument.get();
             try (InputStream stream =

@@ -3,7 +3,6 @@ package ru.example.check_documents_application.service.impl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +12,7 @@ import ru.example.check_documents_application.repository.NotificationRepository;
 import ru.example.check_documents_application.utils.NotificationSpecification;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class NotificationService {
@@ -56,5 +56,9 @@ public class NotificationService {
             notificationRepository.updateIsReadByUser(true, user.getId(), ids);
             return notifications;
         }
+    }
+
+    public void setNotificationRelatedDocumentIdNull(UUID id){
+        notificationRepository.setNullOnRelatedDocument(id);
     }
 }

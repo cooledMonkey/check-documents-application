@@ -3,11 +3,13 @@ package ru.example.check_documents_application.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ru.example.check_documents_application.exception.AccessDeniedToDocument;
 import ru.example.check_documents_application.exception.VerificationJobNotFoundException;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.repository.VerificationJobRepository;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,7 +49,15 @@ public class VerificationJobService {
         return save(newVerificationJob, user);
     }
 
-    public Optional<VerificationJob> findById(String id) {
-        return verificationJobRepository.findById(UUID.fromString(id));
+    public VerificationJob findById(String id, User user) {
+        Optional<VerificationJob> optionalVerificationJob = verificationJobRepository.findById(UUID.fromString(id));
+        if (optionalVerificationJob.isEmpty()) {
+            throw new VerificationJobNotFoundException("Verification job not found exception");
+        }
+        if(!Objects.equals(user.getId(), optionalVerificationJob.get().getUser().getId())){
+            throw new AccessDeniedToDocument();
+        }
+        VerificationJob verificationJob = optionalVerificationJob.get();
+        return optionalVerificationJob.get();
     }
 }

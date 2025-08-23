@@ -15,15 +15,14 @@ import org.springframework.web.bind.annotation.*;
 import ru.example.check_documents_application.dto.DocumentIdRequest;
 import ru.example.check_documents_application.dto.JobIdResponse;
 import ru.example.check_documents_application.dto.JobStatusResponse;
-import ru.example.check_documents_application.exception.VerificationJobNotFoundException;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
+import ru.example.check_documents_application.service.impl.UserServiceImpl;
 import ru.example.check_documents_application.service.impl.VerificationJobService;
 
 import java.io.IOException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
-import java.util.Optional;
 
 @RestController
 @Tag(name = "Задачи проверки", description = "Управление процессами верификации")
@@ -34,6 +33,8 @@ public class JobController {
     private final CheckDocumentsServiceImpl serviceCryptoPro;
     @Autowired
     private final VerificationJobService verificationJobService;
+    @Autowired
+    private final UserServiceImpl userService;
 
     @SecurityRequirement(name = "BearerAuth")
     @PostMapping(value = "")
@@ -41,12 +42,14 @@ public class JobController {
             mediaType = "application/json", schema = @Schema(implementation = JobIdResponse.class))})
     @ApiResponse(responseCode = "400", description = "Неверный формат запроса", content = {@Content()})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     //@ApiResponse(responseCode = "429", description = "Слишком много запросов", content = {@Content()})
     @Operation(summary = "Запуск проверки документов")
     ResponseEntity<JobIdResponse> checkFiles(@RequestBody DocumentIdRequest documentIds) throws IOException,
             ServerException, InsufficientDataException, ErrorResponseException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
-        return ResponseEntity.accepted().body(serviceCryptoPro.sendVerificationJobToKafka(documentIds));
+        return ResponseEntity.accepted().body(serviceCryptoPro.sendVerificationJobToKafka(documentIds,
+                userService.getCurrentUser()));
     }
 
     @SecurityRequirement(name = "BearerAuth")
@@ -55,15 +58,12 @@ public class JobController {
     @ApiResponse(responseCode = "200", description = "Задачи проверки созданы", content = {@Content(
             mediaType = "application/json", schema = @Schema(implementation = JobStatusResponse.class))})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Задача не найдена", content = {@Content()})
     public ResponseEntity<JobStatusResponse> getJobStatus(
             @Parameter(description = "UUID задачи")
             @PathVariable String job_id) {
-        Optional<VerificationJob> optionalVerificationJob = verificationJobService.findById(job_id);
-        if (optionalVerificationJob.isEmpty()) {
-            throw new VerificationJobNotFoundException("Verification job not found exception");
-        }
-        VerificationJob verificationJob = optionalVerificationJob.get();
+        VerificationJob verificationJob = verificationJobService.findById(job_id, userService.getCurrentUser());
         return ResponseEntity.ok(new JobStatusResponse(job_id, verificationJob.getStatus(),
                 verificationJob.getRetryCount(), 3));
     }

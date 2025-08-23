@@ -22,7 +22,7 @@ import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
 import ru.example.check_documents_application.service.impl.DocumentService;
-import ru.example.check_documents_application.service.impl.NotificationService;
+import ru.example.check_documents_application.service.impl.UserServiceImpl;
 import ru.example.check_documents_application.service.impl.VerificationJobService;
 
 import java.io.IOException;
@@ -45,7 +45,7 @@ public class CheckDocumentsController {
     @Autowired
     private final VerificationJobService verificationJobService;
     @Autowired
-    private final NotificationService notificationService;
+    private final UserServiceImpl userService;
 
     @SecurityRequirement(name = "BearerAuth")
     @PostMapping(value = "")
@@ -66,7 +66,7 @@ public class CheckDocumentsController {
             InternalException {
         UploadDocumentsValidationResponse uploadDocumentsValidationResponse = new UploadDocumentsValidationResponse();
         uploadDocumentsValidationResponse.setError("Validation failed");
-        if(multipartFiles.length > 10){
+        if (multipartFiles.length > 10) {
             UploadDocumentsValidationItem validationItem = new UploadDocumentsValidationItem();
             validationItem.setField("none");
             validationItem.setErrorCode("NUMBER_OF_FILES_EXCEEDED");
@@ -78,12 +78,12 @@ public class CheckDocumentsController {
         int i = 0;
         for (MultipartFile elem : multipartFiles) {
             String type = elem.getContentType();
-            if(!type.equals("application/xml")){
+            if (!type.equals("application/xml")) {
                 throw new NotSupportedContentFile();
             }
             VerificationJob vj = new VerificationJob();
             vj.setStatus("pending");
-            if(elem.getSize() > 20480){
+            if (elem.getSize() > 20480) {
                 UploadDocumentsValidationItem validationItem = new UploadDocumentsValidationItem();
                 validationItem.setField("field[" + i + "]");
                 validationItem.setErrorCode("FILE_SIZE_EXCEEDED");
@@ -103,7 +103,7 @@ public class CheckDocumentsController {
                     .toString()));
             i++;
         }
-        if(!uploadDocumentsValidationResponse.getDetails().isEmpty()){
+        if (!uploadDocumentsValidationResponse.getDetails().isEmpty()) {
             throw new UploadDocumentValidationException(uploadDocumentsValidationResponse);
         }
         return ResponseEntity.created(URI.create("")).body(new UploadFilesResponse(taskResponses));
@@ -115,10 +115,11 @@ public class CheckDocumentsController {
     @Operation(summary = "Удаление документа")
     @ApiResponse(responseCode = "204", description = "Документ удален", content = {@Content()})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public void deleteDocument(@PathVariable String document_id) {
-        documentService.delete(document_id);
+        documentService.delete(document_id, userService.getCurrentUser());
     }
 
     @SecurityRequirement(name = "BearerAuth")
@@ -127,10 +128,11 @@ public class CheckDocumentsController {
     @ApiResponse(responseCode = "200", description = "Время доступа обновлено", content =
             {@Content(mediaType = "application/json", schema = @Schema(implementation = UpdateLastAccessResponse.class))})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<UpdateLastAccessResponse> updateLastAccess(@PathVariable String document_id) {
-        Document document = documentService.updateLastAccess(document_id);
+        Document document = documentService.updateLastAccess(document_id, userService.getCurrentUser());
         return ResponseEntity.ok(new UpdateLastAccessResponse(document_id, document.getLastAccessed()));
     }
 
@@ -140,10 +142,11 @@ public class CheckDocumentsController {
     @ApiResponse(responseCode = "200", description = "Верификационный отчёт", content =
             {@Content(mediaType = "application/json", schema = @Schema(implementation = VerificationReportResponse.class))})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Отчёт не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     public ResponseEntity<VerificationReportResponse> getVerifyReport(@PathVariable String document_id) {
-        return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id));
+        return ResponseEntity.ok(checkDocumentsService.getVerificationReport(document_id, userService.getCurrentUser()));
     }
 
 //    @GetMapping(value = "/policy")
@@ -158,9 +161,8 @@ public class CheckDocumentsController {
     @Tag(name = "История", description = "История операций с документами")
     @Operation(summary = "Получение истории документов")
     @ApiResponse(responseCode = "200", description = "История документов", content = {@Content(mediaType = "application/json",
-    schema = @Schema(implementation = DocumentHistoryResponse.class))})
+            schema = @Schema(implementation = DocumentHistoryResponse.class))})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
-//    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     public ResponseEntity<DocumentHistoryResponse> getDocumentHistory(
             @Parameter(description = "Поле для сортировки: date_asc (по дате возрастание), date_desc (по дате убывание)")
             @RequestParam(value = "sortByDate", required = false)
@@ -193,13 +195,14 @@ public class CheckDocumentsController {
     @GetMapping("/{document_id}/preview")
     @ApiResponse(responseCode = "200", description = "HTML представление документа", content = {@Content(mediaType = "text/html")})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
     @Operation(summary = "Просмотр документа в HTML")
     public ResponseEntity<StringBuilder> getPreview(@PathVariable String document_id) throws ServerException,
             InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException,
             InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
-        return ResponseEntity.ok(documentService.getDocumentFromS3(document_id));
+        return ResponseEntity.ok(documentService.getDocumentFromS3(document_id, userService.getCurrentUser()));
     }
 }
 

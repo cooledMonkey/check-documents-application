@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.dto.DeletedDocumentId;
+import ru.example.check_documents_application.exception.AccessDeniedToDocument;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.model.Document;
 import ru.example.check_documents_application.model.Notification;
@@ -28,10 +29,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Optional;
-import java.util.Scanner;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -93,23 +91,36 @@ public class DocumentService {
         return documentRepository.findById(uuidId);
     }
 
-    public void delete(String id) {
-        if(!documentRepository.existsById(UUID.fromString(id))){
+    public void delete(String id, User user) {
+        Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
+        if(optionalDocument.isEmpty()){
             throw new DocumentNotFoundException("Document not found");
+        }
+        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+            throw new AccessDeniedToDocument();
         }
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
-        if (verificationReport.isPresent()) {
-            verificationJobService.save(verificationReport.get().getJob(),
-                    verificationReport.get().getDocument().getUser());
-            verificationReportService.delete(verificationReport.get().getId().toString());
+        try{
+            if (verificationReport.isPresent()) {
+                verificationJobService.save(verificationReport.get().getJob(),
+                        verificationReport.get().getDocument().getUser());
+                verificationReportService.delete(verificationReport.get().getId().toString());
+            }
+            notificationService.setNotificationRelatedDocumentIdNull(UUID.fromString(id));
+        } catch(Throwable e){
+            System.out.println(e.getClass() + "   " + e.getMessage());
         }
         documentRepository.deleteById(UUID.fromString(id));
     }
 
-    public Document updateLastAccess(String id) {
-        if (!documentRepository.existsById(UUID.fromString(id))) {
-            throw new DocumentNotFoundException("Document not found with id " + id);
+    public Document updateLastAccess(String id, User user) {
+        Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
+        if(optionalDocument.isEmpty()){
+            throw new DocumentNotFoundException("Document not found");
+        }
+        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+            throw new AccessDeniedToDocument();
         }
         Document document = documentRepository.findById(UUID.fromString(id)).get();
         document.setLastAccessed(LocalDateTime.now());
@@ -204,12 +215,15 @@ public class DocumentService {
         return documentRepository.save(newDocument);
     }
 
-    public StringBuilder getDocumentFromS3(String id) throws ServerException, InsufficientDataException,
+    public StringBuilder getDocumentFromS3(String id, User user) throws ServerException, InsufficientDataException,
             ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException,
             InvalidResponseException, XmlParserException, InternalException {
         Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
         if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found");
+        }
+        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+            throw new AccessDeniedToDocument();
         }
         Document document = optionalDocument.get();
         InputStream stream =
