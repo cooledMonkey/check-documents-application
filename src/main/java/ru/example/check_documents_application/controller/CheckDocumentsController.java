@@ -118,7 +118,9 @@ public class CheckDocumentsController {
     @ApiResponse(responseCode = "403", description = "Доступ запрещен", content = {@Content()})
     @ApiResponse(responseCode = "404", description = "Документ не найден", content = {@Content()})
     @Tag(name = "Документы", description = "Работа с электронными документами")
-    public void deleteDocument(@PathVariable String document_id) {
+    public void deleteDocument(@PathVariable String document_id) throws ServerException, InsufficientDataException,
+            ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException,
+            XmlParserException, InternalException {
         documentService.delete(document_id, userService.getCurrentUser());
     }
 

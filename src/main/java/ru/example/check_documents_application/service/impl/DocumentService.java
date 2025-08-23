@@ -91,35 +91,36 @@ public class DocumentService {
         return documentRepository.findById(uuidId);
     }
 
-    public void delete(String id, User user) {
+    public void delete(String id, User user) throws ServerException, InsufficientDataException, ErrorResponseException,
+            IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException,
+            InternalException {
         Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
-        if(optionalDocument.isEmpty()){
+        if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found");
         }
-        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+        if (!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())) {
             throw new AccessDeniedToDocument();
         }
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
-        try{
-            if (verificationReport.isPresent()) {
-                verificationJobService.save(verificationReport.get().getJob(),
-                        verificationReport.get().getDocument().getUser());
-                verificationReportService.delete(verificationReport.get().getId().toString());
-            }
-            notificationService.setNotificationRelatedDocumentIdNull(UUID.fromString(id));
-        } catch(Throwable e){
-            System.out.println(e.getClass() + "   " + e.getMessage());
+        if (verificationReport.isPresent()) {
+            verificationJobService.save(verificationReport.get().getJob(),
+                    verificationReport.get().getDocument().getUser());
+            verificationReportService.delete(verificationReport.get().getId().toString());
         }
+        notificationService.setNotificationRelatedDocumentIdNull(UUID.fromString(id));
+        minioClient.removeObject(RemoveObjectArgs.builder()
+                .bucket(optionalDocument.get().getStoragePath())
+                .object(optionalDocument.get().getId().toString() + ".xml").build());
         documentRepository.deleteById(UUID.fromString(id));
     }
 
     public Document updateLastAccess(String id, User user) {
         Optional<Document> optionalDocument = documentRepository.findById(UUID.fromString(id));
-        if(optionalDocument.isEmpty()){
+        if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found");
         }
-        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+        if (!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())) {
             throw new AccessDeniedToDocument();
         }
         Document document = documentRepository.findById(UUID.fromString(id)).get();
@@ -222,7 +223,7 @@ public class DocumentService {
         if (optionalDocument.isEmpty()) {
             throw new DocumentNotFoundException("Document not found");
         }
-        if(!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())){
+        if (!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())) {
             throw new AccessDeniedToDocument();
         }
         Document document = optionalDocument.get();
