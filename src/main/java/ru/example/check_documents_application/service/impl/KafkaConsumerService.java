@@ -80,7 +80,7 @@ public class KafkaConsumerService {
             verificationJobService.update(vj, document.getUser());
             Notification notification = new Notification();
             notification.setUser(document.getUser());
-            notification.setMessage("Документ обработан");
+            notification.setMessage("Документ обработан, статус: " + document.getStatus());
             notification.setType("success");
             notification.setIssRead(false);
             notification.setCreatedAt(LocalDateTime.now());

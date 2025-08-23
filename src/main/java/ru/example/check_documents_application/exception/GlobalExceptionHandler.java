@@ -3,13 +3,16 @@ package ru.example.check_documents_application.exception;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.security.SignatureException;
 import io.swagger.v3.oas.annotations.Hidden;
+import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.example.check_documents_application.dto.ExceptionResponse;
+import ru.example.check_documents_application.dto.UploadDocumentsValidationResponse;
 import ru.example.check_documents_application.dto.UserLockedResponse;
 
 import java.time.LocalDateTime;
@@ -88,5 +91,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionResponse> handleException(UserAlreadyExists e) {
         ExceptionResponse response = new ExceptionResponse("Пользователь с таким email уже существует");
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    }
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(UploadDocumentValidationException.class)
+    public ResponseEntity<UploadDocumentsValidationResponse> handleValidationExceptions(UploadDocumentValidationException e) {
+        return ResponseEntity.badRequest().body(e.getUploadDocumentsValidationResponse());
+    }
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ExceptionResponse> handleException(BadRequestException e) {
+        ExceptionResponse response = new ExceptionResponse(e.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 }

@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.exception.NotSupportedContentFile;
+import ru.example.check_documents_application.exception.UploadDocumentValidationException;
 import ru.example.check_documents_application.model.Document;
-import ru.example.check_documents_application.model.Notification;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
 import ru.example.check_documents_application.service.impl.DocumentService;
@@ -54,15 +54,28 @@ public class CheckDocumentsController {
     @ApiResponse(responseCode = "201", description = "Документы успешно загружены", content =
             {@Content(mediaType = "application/json", schema = @Schema(implementation = UploadFilesResponse.class))})
     @Operation(summary = "Загрузка XML-документов")
+    @ApiResponse(responseCode = "400", description = "Ошибка валидации", content = {@Content(mediaType = "application/json",
+            schema = @Schema(implementation = UploadDocumentsValidationResponse.class)
+    )})
     @ApiResponse(responseCode = "401", description = "Требуется аутентификация", content = {@Content()})
-    @ApiResponse(responseCode = "413", description = "Превышен размер файла", content = {@Content()})
     @ApiResponse(responseCode = "415", description = "Неподдерживаемый тип файла", content = {@Content()})
     ResponseEntity<UploadFilesResponse> uploadFiles(@Parameter(description =
             "XML файлы для загрузки") @RequestParam("file") MultipartFile[] multipartFiles)
             throws IOException, NoSuchAlgorithmException, ServerException, InsufficientDataException,
             ErrorResponseException, InvalidKeyException, InvalidResponseException, XmlParserException,
             InternalException {
+        UploadDocumentsValidationResponse uploadDocumentsValidationResponse = new UploadDocumentsValidationResponse();
+        uploadDocumentsValidationResponse.setError("Validation failed");
+        if(multipartFiles.length > 10){
+            UploadDocumentsValidationItem validationItem = new UploadDocumentsValidationItem();
+            validationItem.setField("none");
+            validationItem.setErrorCode("NUMBER_OF_FILES_EXCEEDED");
+            validationItem.setMessage("Number of files exceeds 10");
+            uploadDocumentsValidationResponse.getDetails().add(validationItem);
+            throw new UploadDocumentValidationException(uploadDocumentsValidationResponse);
+        }
         List<TaskResponse> taskResponses = new ArrayList<>();
+        int i = 0;
         for (MultipartFile elem : multipartFiles) {
             String type = elem.getContentType();
             if(!type.equals("application/xml")){
@@ -70,7 +83,13 @@ public class CheckDocumentsController {
             }
             VerificationJob vj = new VerificationJob();
             vj.setStatus("pending");
-
+            if(elem.getSize() > 20480){
+                UploadDocumentsValidationItem validationItem = new UploadDocumentsValidationItem();
+                validationItem.setField("field[" + i + "]");
+                validationItem.setErrorCode("FILE_SIZE_EXCEEDED");
+                validationItem.setMessage("File size exceeds 20MB limit");
+                uploadDocumentsValidationResponse.getDetails().add(validationItem);
+            }
             Document document = new Document(elem.getOriginalFilename(), "", elem.getSize(), "",
                     "pending");
             VerificationJob saveVerificationJob = verificationJobService.save(vj, document.getUser());
@@ -82,6 +101,10 @@ public class CheckDocumentsController {
             Document newDocument = documentService.saveDocumentInMinio(document, elem.getInputStream());
             taskResponses.add(new TaskResponse("pending", elem.getOriginalFilename(), newDocument.getId()
                     .toString()));
+            i++;
+        }
+        if(!uploadDocumentsValidationResponse.getDetails().isEmpty()){
+            throw new UploadDocumentValidationException(uploadDocumentsValidationResponse);
         }
         return ResponseEntity.created(URI.create("")).body(new UploadFilesResponse(taskResponses));
     }
