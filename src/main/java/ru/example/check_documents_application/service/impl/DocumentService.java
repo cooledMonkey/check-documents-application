@@ -101,6 +101,9 @@ public class DocumentService {
         if (!Objects.equals(user.getId(), optionalDocument.get().getUser().getId())) {
             throw new AccessDeniedToDocument();
         }
+        if(optionalDocument.get().getJob().getStatus().equals("processing")){
+            throw new AccessDeniedToDocument();
+        }
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
         if (verificationReport.isPresent()) {

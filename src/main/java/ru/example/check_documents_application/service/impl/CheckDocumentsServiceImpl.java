@@ -108,11 +108,11 @@ public class CheckDocumentsServiceImpl {
                                  .bucket("user1" + document.getUser().getId().toString())
                                  .object(document.getId() + ".xml")
                                  .build())) {
-                kafkaProducerService.sendVerificationTask(document.getId().toString(), stream.readAllBytes(),
-                        document.getOriginalName());
                 if (!document.getJob().getStatus().equals("pending")) {
                     throw new VerifyJobNotPending();
                 }
+                kafkaProducerService.sendVerificationTask(document.getId().toString(), stream.readAllBytes(),
+                        document.getOriginalName());
                 VerificationJob newVerifyJob = document.getJob();
                 newVerifyJob.setStatus("processing");
                 newVerifyJob.setStartedAt(LocalDateTime.now());
