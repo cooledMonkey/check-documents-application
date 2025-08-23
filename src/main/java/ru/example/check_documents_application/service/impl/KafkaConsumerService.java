@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.CryptoProCheckDocumentResponse;
 import ru.example.check_documents_application.dto.VerificationTask;
 import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.Notification;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.utils.CustomMultipartFile;
@@ -36,6 +37,8 @@ public class KafkaConsumerService {
     DocumentService documentService;
     @Autowired
     VerificationJobService verificationJobService;
+    @Autowired
+    NotificationService notificationService;
 
     @RetryableTopic(attempts = "3", autoCreateTopics = "true",
             topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE,
@@ -75,8 +78,24 @@ public class KafkaConsumerService {
             vj.setStatus("completed");
             vj.setCompletedAt(LocalDateTime.now());
             verificationJobService.update(vj, document.getUser());
+            Notification notification = new Notification();
+            notification.setUser(document.getUser());
+            notification.setMessage("Документ обработан");
+            notification.setType("success");
+            notification.setIssRead(false);
+            notification.setCreatedAt(LocalDateTime.now());
+            notification.setRelatedDocumentId(document);
+            notificationService.save(notification);
         } catch (Throwable ex) {
             verificationJobService.update(setFailedStatus(vj), document.getUser());
+            Notification notification = new Notification();
+            notification.setUser(document.getUser());
+            notification.setMessage("Ошбка при проверке документа");
+            notification.setType("error");
+            notification.setIssRead(false);
+            notification.setCreatedAt(LocalDateTime.now());
+            notification.setRelatedDocumentId(document);
+            notificationService.save(notification);
             throw ex;
         }
     }

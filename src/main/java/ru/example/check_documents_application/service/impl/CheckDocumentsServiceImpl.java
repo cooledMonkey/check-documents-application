@@ -40,6 +40,8 @@ public class CheckDocumentsServiceImpl {
     private final MinioClient minioClient;
     @Autowired
     private final KafkaProducerService kafkaProducerService;
+    @Autowired
+    private final NotificationService notificationService;
 
     private final WebClient webClient;
 
@@ -113,6 +115,14 @@ public class CheckDocumentsServiceImpl {
                 newVerifyJob.setStartedAt(LocalDateTime.now());
                 verificationJobService.update(newVerifyJob, document.getUser());
                 jobIds.add(newVerifyJob.getId().toString());
+                Notification notification = new Notification();
+                notification.setUser(document.getUser());
+                notification.setMessage("Документ отправлен на обработку");
+                notification.setType("info");
+                notification.setIssRead(false);
+                notification.setCreatedAt(LocalDateTime.now());
+                notification.setRelatedDocumentId(document);
+                notificationService.save(notification);
             } catch (RuntimeException e) {
                 System.out.println(e.getMessage());
                 throw e;

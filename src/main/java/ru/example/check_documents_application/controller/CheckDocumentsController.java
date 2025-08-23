@@ -18,9 +18,11 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.example.check_documents_application.dto.*;
 import ru.example.check_documents_application.exception.NotSupportedContentFile;
 import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.Notification;
 import ru.example.check_documents_application.model.VerificationJob;
 import ru.example.check_documents_application.service.impl.CheckDocumentsServiceImpl;
 import ru.example.check_documents_application.service.impl.DocumentService;
+import ru.example.check_documents_application.service.impl.NotificationService;
 import ru.example.check_documents_application.service.impl.VerificationJobService;
 
 import java.io.IOException;
@@ -42,6 +44,8 @@ public class CheckDocumentsController {
     private final DocumentService documentService;
     @Autowired
     private final VerificationJobService verificationJobService;
+    @Autowired
+    private final NotificationService notificationService;
 
     @SecurityRequirement(name = "BearerAuth")
     @PostMapping(value = "")

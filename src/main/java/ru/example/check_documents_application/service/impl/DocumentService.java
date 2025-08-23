@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import ru.example.check_documents_application.dto.DeletedDocumentId;
 import ru.example.check_documents_application.exception.DocumentNotFoundException;
 import ru.example.check_documents_application.model.Document;
+import ru.example.check_documents_application.model.Notification;
 import ru.example.check_documents_application.model.User;
 import ru.example.check_documents_application.model.VerificationReport;
 import ru.example.check_documents_application.repository.DocumentRepository;
@@ -45,6 +46,8 @@ public class DocumentService {
     private final VerificationReportService verificationReportService;
     @Autowired
     private final VerificationJobService verificationJobService;
+    @Autowired
+    private final NotificationService notificationService;
 
     private final Duration retentionPeriod = Duration.ofDays(365 * 5);
 
@@ -74,6 +77,14 @@ public class DocumentService {
                         .object(savedDocument.getId().toString() + ".xml")
                         .stream(is, -1, 10485760)
                         .build());
+        Notification notification = new Notification();
+        notification.setUser(savedDocument.getUser());
+        notification.setMessage("Документ успешно загружен");
+        notification.setType("success");
+        notification.setIssRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+        notification.setRelatedDocumentId(savedDocument);
+        notificationService.save(notification);
         return savedDocument;
     }
 
