@@ -45,12 +45,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ExpiredJwtException.class)
     public ResponseEntity<ExceptionResponse> handleException(ExpiredJwtException e) {
         ExceptionResponse response = new ExceptionResponse("Просроченный JWT токен");
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
     @ExceptionHandler(SignatureException.class)
     public ResponseEntity<ExceptionResponse> handleException(SignatureException e) {
         ExceptionResponse response = new ExceptionResponse("Подпись JWT не совпадает с локально вычисленной подписью");
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
     @ExceptionHandler(WrongOldPasswordException.class)
     public ResponseEntity<ExceptionResponse> handleException(WrongOldPasswordException e) {
