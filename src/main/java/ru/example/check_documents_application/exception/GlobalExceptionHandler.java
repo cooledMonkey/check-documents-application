@@ -107,4 +107,9 @@ public class GlobalExceptionHandler {
         ExceptionResponse response = new ExceptionResponse(e.getMessage());
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
+    @ExceptionHandler(Throwable.class)
+    public ResponseEntity<ExceptionResponse> handleException(Throwable e) {
+        ExceptionResponse response = new ExceptionResponse("Непредвиденная ошибка");
+        return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
 }
