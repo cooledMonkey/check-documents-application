@@ -13,6 +13,6 @@ import java.util.UUID;
 @Repository
 public interface DocumentRepository extends JpaRepository<Document, UUID>,
         JpaSpecificationExecutor<Document> {
-    @Query(value = "DELETE FROM document WHERE expiry_date < now() RETURNING id, storage_path", nativeQuery = true)
+    @Query(value = "DELETE FROM documents WHERE expiry_date < now() RETURNING id, storage_path", nativeQuery = true)
     List<DeletedDocumentId> deleteExpiredDocuments();
 }

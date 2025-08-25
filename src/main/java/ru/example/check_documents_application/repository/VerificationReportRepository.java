@@ -10,6 +10,6 @@ import java.util.UUID;
 
 @Repository
 public interface VerificationReportRepository extends JpaRepository<VerificationReport, UUID> {
-    @Query(value = "SELECT * FROM verification_report WHERE document_id = ?1", nativeQuery = true)
+    @Query(value = "SELECT * FROM verification_reports WHERE document_id = ?1", nativeQuery = true)
     public Optional<VerificationReport> findByDocumentId(UUID documentId);
 }

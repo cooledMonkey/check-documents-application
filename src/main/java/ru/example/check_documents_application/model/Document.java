@@ -21,6 +21,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @Check(constraints = "status IN ('pending', 'processing', 'Изменения не вносились', 'Изменения внесены', " +
         "'Некорректный файл')")
+@Table(name = "documents")
 public class Document {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

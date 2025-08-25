@@ -17,6 +17,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Check(constraints = "status IN ('pending', 'processing', 'completed', 'failed')")
+@Table(name = "verification_jobs")
 public class VerificationJob {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Check(constraints = "type IN ('info', 'success', 'error', 'warning')")
+@Table(name = "notifications")
 public class Notification {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,6 +28,7 @@ public class Notification {
     String message;
     @Column(nullable = false)
     String type;
+    @Column(name = "is_read")
     Boolean issRead;
     @CreationTimestamp
     LocalDateTime createdAt;

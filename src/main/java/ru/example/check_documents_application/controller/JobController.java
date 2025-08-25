@@ -42,7 +42,7 @@ public class JobController {
     @Autowired
     private final UserServiceImpl userService;
 
-    Bandwidth limit = Bandwidth.classic(60, Refill.intervally(60, Duration.ofMinutes(1)));
+    Bandwidth limit = Bandwidth.classic(20, Refill.intervally(20, Duration.ofMinutes(1)));
     private final Bucket bucket = Bucket4j.builder().addLimit(limit).build();
 
     @SecurityRequirement(name = "BearerAuth")

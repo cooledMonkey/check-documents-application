@@ -13,6 +13,6 @@ import java.util.UUID;
 public interface RevokedTokenRepository extends JpaRepository<RevokedToken, UUID> {
     @Modifying
     @Transactional
-    @Query(value = "DELETE FROM revoked_token WHERE expires_at > now()", nativeQuery = true)
+    @Query(value = "DELETE FROM revoked_tokens WHERE expires_at > now()", nativeQuery = true)
     void deleteExpiredTokens();
 }

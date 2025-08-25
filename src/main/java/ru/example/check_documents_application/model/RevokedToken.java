@@ -14,6 +14,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(name = "revoked_tokens")
 public class RevokedToken {
     @Id
     UUID jti;

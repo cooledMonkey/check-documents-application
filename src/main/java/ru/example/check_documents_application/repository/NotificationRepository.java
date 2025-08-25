@@ -14,11 +14,11 @@ import java.util.UUID;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long>,
         JpaSpecificationExecutor<Notification> {
-    @Query(value = "select * from notification where iss_read = false and user_id = ?1", nativeQuery = true)
+    @Query(value = "select * from notifications where iss_read = false and user_id = ?1", nativeQuery = true)
     List<Notification> getUnreadNotificationsByUser(Long userId);
 
     @Modifying
-    @Query(value = "update notification SET iss_read = true WHERE user_id = ?1 ", nativeQuery = true)
+    @Query(value = "update notifications SET iss_read = true WHERE user_id = ?1 ", nativeQuery = true)
     void setAllNotificationsAsReadByUser(Long userId);
 
     @Modifying
@@ -26,7 +26,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("UPDATE Notification n SET n.issRead = ?1 WHERE n.user.id = ?2 AND n.id IN ?3")
     int updateIsReadByUser(Boolean isRead, Long id, List<Long> ids);
 
-    @Query(value = "select * from notification where related_document_id = ?1", nativeQuery = true)
+    @Query(value = "select * from notifications where related_document_id = ?1", nativeQuery = true)
     List<Notification> getNotificationsByDocumentId(UUID id);
 
     @Modifying
