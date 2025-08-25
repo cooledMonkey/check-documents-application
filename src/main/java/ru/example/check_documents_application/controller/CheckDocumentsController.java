@@ -78,7 +78,7 @@ public class CheckDocumentsController {
         int i = 0;
         for (MultipartFile elem : multipartFiles) {
             String type = elem.getContentType();
-            if (!type.equals("application/xml")) {
+            if (!(type.equals("application/xml")||type.equals("text/xml"))) {
                 throw new NotSupportedContentFile();
             }
             VerificationJob vj = new VerificationJob();
