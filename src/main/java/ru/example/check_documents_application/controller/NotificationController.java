@@ -46,7 +46,7 @@ public class NotificationController {
         Page<Notification> notifications = notificationService.getUnreadNotificationsByUser(userService.getCurrentUser(),
                 isRead, limit);
         NotificationResponse notificationResponse = new NotificationResponse();
-        notifications.get().forEach(x -> notificationResponse.getNotifications().add(new NotificationItem(x)));
+        notifications.getContent().forEach(x -> notificationResponse.getNotifications().add(new NotificationItem(x)));
         return ResponseEntity.ok(notificationResponse);
     }
 }

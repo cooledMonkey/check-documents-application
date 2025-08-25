@@ -6,6 +6,7 @@ import lombok.Setter;
 import ru.example.check_documents_application.model.Notification;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Getter
@@ -22,7 +23,7 @@ public class NotificationItem {
     @Schema(example = "2025-08-22T15:12:44.793Z")
     LocalDateTime createdAt;
     @Schema(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
-    UUID relatedDocument;
+    Optional<UUID> relatedDocument;
 
     public NotificationItem(Notification notification) {
         this.id = notification.getId();
@@ -30,6 +31,10 @@ public class NotificationItem {
         this.type = notification.getType();
         this.isRead = notification.getIssRead();
         this.createdAt = notification.getCreatedAt();
-        this.relatedDocument = notification.getRelatedDocumentId().getId();
+        try{
+            this.relatedDocument = Optional.of(notification.getRelatedDocumentId().getId());
+        }catch (NullPointerException e){
+            this.relatedDocument = Optional.empty();
+        }
     }
 }
