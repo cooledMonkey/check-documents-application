@@ -5,6 +5,7 @@ import io.minio.MinioClient;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,8 @@ public class CheckDocumentsServiceImpl {
     private final KafkaProducerService kafkaProducerService;
     @Autowired
     private final NotificationService notificationService;
+    @Value("${bucket.name.base.minio}")
+    String bucketName;
 
     private final WebClient webClient;
 
@@ -105,7 +108,7 @@ public class CheckDocumentsServiceImpl {
             try (InputStream stream =
                          minioClient.getObject(GetObjectArgs
                                  .builder()
-                                 .bucket("user1" + document.getUser().getId().toString())
+                                 .bucket(bucketName + document.getUser().getId().toString())
                                  .object(document.getId() + ".xml")
                                  .build())) {
                 if (!document.getJob().getStatus().equals("pending")) {

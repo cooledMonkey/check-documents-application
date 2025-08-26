@@ -7,6 +7,7 @@ import io.minio.RemoveObjectArgs;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -46,6 +47,8 @@ public class DocumentService {
     private final VerificationJobService verificationJobService;
     @Autowired
     private final NotificationService notificationService;
+    @Value("${bucket.name.base.minio}")
+    String bucketName;
 
     private final Duration retentionPeriod = Duration.ofDays(365 * 5);
 
@@ -58,7 +61,7 @@ public class DocumentService {
         newDocument.setJob(document.getJob());
         newDocument.setUser(user);
         newDocument.setHash(document.getHash());
-        newDocument.setStoragePath("user1" + newDocument.getUser().getId().toString());
+        newDocument.setStoragePath(bucketName + newDocument.getUser().getId().toString());
         newDocument.setRetentionPeriod(retentionPeriod);
         newDocument.setUploadedAt(LocalDateTime.now());
         if (document.getLastAccessed() != null) {
@@ -71,7 +74,7 @@ public class DocumentService {
         Document savedDocument = documentRepository.save(newDocument);
         minioClient.putObject(
                 PutObjectArgs.builder()
-                        .bucket("user1" + newDocument.getUser().getId().toString())
+                        .bucket(bucketName + newDocument.getUser().getId().toString())
                         .object(savedDocument.getId().toString() + ".xml")
                         .stream(is, -1, 10485760)
                         .build());
@@ -233,7 +236,7 @@ public class DocumentService {
         InputStream stream =
                 minioClient.getObject(GetObjectArgs
                         .builder()
-                        .bucket("user1" + document.getUser().getId().toString())
+                        .bucket(bucketName + document.getUser().getId().toString())
                         .object(document.getId() + ".xml")
                         .build());
         Scanner sc = new Scanner(stream);

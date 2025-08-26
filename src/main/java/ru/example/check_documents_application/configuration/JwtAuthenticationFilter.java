@@ -16,7 +16,6 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-import ru.example.check_documents_application.exception.NotAuthorizedException;
 import ru.example.check_documents_application.service.impl.JwtService;
 import ru.example.check_documents_application.service.impl.UserServiceImpl;
 

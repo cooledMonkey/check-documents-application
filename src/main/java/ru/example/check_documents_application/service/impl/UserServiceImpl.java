@@ -5,6 +5,7 @@ import io.minio.MinioClient;
 import io.minio.errors.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -26,6 +27,8 @@ public class UserServiceImpl {
 
     @Autowired
     private final MinioClient minioClient;
+    @Value("${bucket.name.base.minio}")
+    String bucketName;
 
     public User save(User user) {
         return repository.save(user);
@@ -44,7 +47,7 @@ public class UserServiceImpl {
         minioClient.makeBucket(
                 MakeBucketArgs
                         .builder()
-                        .bucket("user1" + newUser.getId().toString())
+                        .bucket(bucketName + newUser.getId().toString())
                         .build());
         return newUser;
     }
