@@ -106,12 +106,12 @@ public class DocumentService {
         }
         Optional<VerificationReport> verificationReport =
                 verificationReportService.findByDocumentId(UUID.fromString(id));
+        notificationService.setNotificationRelatedDocumentIdNull(UUID.fromString(id));
         if (verificationReport.isPresent()) {
             verificationJobService.save(verificationReport.get().getJob(),
                     verificationReport.get().getDocument().getUser());
             verificationReportService.delete(verificationReport.get().getId().toString());
         }
-        notificationService.setNotificationRelatedDocumentIdNull(UUID.fromString(id));
         minioClient.removeObject(RemoveObjectArgs.builder()
                 .bucket(optionalDocument.get().getStoragePath())
                 .object(optionalDocument.get().getId().toString() + ".xml").build());

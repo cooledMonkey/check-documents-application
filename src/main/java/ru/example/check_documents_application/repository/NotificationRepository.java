@@ -31,6 +31,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     @Modifying
     @Transactional
-    @Query("UPDATE Notification n SET n.relatedDocumentId.id = null WHERE n.relatedDocumentId.id = ?1")
+    //@Query("UPDATE Notification n SET n.relatedDocumentId.id = null WHERE n.relatedDocumentId.id = ?1")
+    @Query(value = "UPDATE notifications SET related_document_id = null WHERE related_document_id = ?1", nativeQuery = true)
     void setNullOnRelatedDocument(UUID id);
 }
